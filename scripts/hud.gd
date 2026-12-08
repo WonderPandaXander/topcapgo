@@ -5,33 +5,33 @@ extends CanvasLayer
 signal reset_pressed
 signal toggle_type_pressed
 signal debug_shot_pressed
-signal camera_motion_pressed
 
 @export var min_margin: float = 16.0
 @export var button_size: Vector2 = Vector2(180.0, 88.0)  ## >= 44 pt on device
 @export var font_size: int = 26
+@export var power_meter_width: float = 96.0
 
 var readout_text: String = ""
 
 @onready var _margin: MarginContainer = $Margin
-@onready var _readout: Label = $Margin/Layout/Readout
+@onready var _readout: Label = $Margin/Layout/Left/Readout
 @onready var _buttons: VBoxContainer = $Margin/Layout/Buttons
 @onready var _reset: Button = $Margin/Layout/Buttons/Reset
 @onready var _toggle: Button = $Margin/Layout/Buttons/ToggleType
 @onready var _debug: Button = $Margin/Layout/Buttons/DebugShot
-@onready var _camera_motion: Button = $Margin/Layout/Buttons/CameraMotion
+@onready var power_meter: PowerMeter = $Margin/Layout/Left/PowerMeter
 @onready var _power_box: VBoxContainer = $Margin/PowerBox
 @onready var _power_bar: ProgressBar = $Margin/PowerBox/PowerBar
 @onready var _power_label: Label = $Margin/PowerBox/PowerLabel
 
 
 func _ready() -> void:
-	for b in [_reset, _toggle, _debug, _camera_motion]:
+	for b in [_reset, _toggle, _debug]:
 		var button := b as Button
 		button.custom_minimum_size = button_size
 		button.add_theme_font_size_override("font_size", font_size)
 		button.focus_mode = Control.FOCUS_NONE
-		button.add_to_group(&"blocks_flick")
+		button.add_to_group(&"hud_blocks_camera")
 	_readout.add_theme_font_size_override("font_size", 20)
 	_readout.add_theme_color_override("font_outline_color", Color.BLACK)
 	_readout.add_theme_constant_override("outline_size", 6)
@@ -41,7 +41,8 @@ func _ready() -> void:
 	_reset.pressed.connect(func() -> void: reset_pressed.emit())
 	_toggle.pressed.connect(func() -> void: toggle_type_pressed.emit())
 	_debug.pressed.connect(func() -> void: debug_shot_pressed.emit())
-	_camera_motion.pressed.connect(func() -> void: camera_motion_pressed.emit())
+	power_meter.add_to_group(&"hud_blocks_camera")
+	power_meter.custom_minimum_size.x = power_meter_width
 	_power_box.visible = false
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
@@ -51,19 +52,17 @@ func set_type_label(type_name: String) -> void:
 	_toggle.text = "Cap: %s" % type_name
 
 
-func set_camera_motion_label(moving: bool) -> void:
-	_camera_motion.text = "Camera: Moving" if moving else "Camera: Still"
-
-
 func set_readout(text: String) -> void:
 	readout_text = text
 	_readout.text = text
 
 
 func show_power(active: bool, power: float, valid: bool) -> void:
+	# The side meter shows the fill; this just shows the number in the middle of the screen.
 	_power_box.visible = active
+	_power_bar.visible = false
 	_power_bar.value = power * 100.0
-	_power_label.text = ("Power %d%%" % roundi(power * 100.0)) if valid else "Pull further to shoot"
+	_power_label.text = ("Power %d%%" % roundi(power * 100.0)) if valid else "Drag the meter down to shoot"
 
 
 ## Convert the screen-space safe area into viewport units and apply it as margins.

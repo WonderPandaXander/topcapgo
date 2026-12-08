@@ -1,11 +1,8 @@
 class_name FlickInput
 extends Node3D
-## Pool-style aim and pull-back flick.
-## Camera moving: tap the cap (bird's-eye) to go behind it. Drag anywhere away from the cap to swing the aim
-## round it; tap away to go back to bird's-eye. Press the cap and pull down the screen for power; while pulling,
-## slide sideways to steer like pointing a gun (the camera turns with the aim). Release to shoot.
-## Camera still: press the cap, pull back in any direction, release to shoot the opposite way.
-## Touch points are projected onto the ground plane, so aim stays right on the angled camera.
+## Pool-style aiming and shooting. The cap aims like a cue ball: it always points where the camera looks
+## (the camera's heading), shown as a dotted line to the first wall. Power comes from the side power meter:
+## drag it down, let go to shoot. Camera control (orbit, tilt, zoom) lives in CameraController.
 
 signal aim_changed(active: bool, power: float, valid: bool)
 signal flicked(impulse: float)
@@ -13,27 +10,17 @@ signal flicked(impulse: float)
 @export var tuning: FlickTuning
 @export var camera_path: NodePath
 @export var cap_path: NodePath
-## Controls in this group block flicks that start on top of them (HUD buttons).
-@export var ui_block_group: StringName = &"blocks_flick"
 @export var arrow_color_low: Color = Color(1.0, 0.85, 0.2)
 @export var arrow_color_high: Color = Color(1.0, 0.25, 0.15)
 
+## True while the power meter is held.
 var aiming: bool = false
 var aim_power: float = 0.0
 var aim_valid: bool = false
-var aim_direction: Vector3 = Vector3.ZERO
+var aim_direction: Vector3 = Vector3.FORWARD
 
-var _camera: Camera3D
+var _camera: CameraController
 var _cap: CapPhysics
-var rotating: bool = false
-
-var _touch_index: int = -1
-var _rotate_index: int = -1
-var _rotate_last_x: float = 0.0
-var _rotate_moved: float = 0.0
-var _aim_heading: Vector3 = Vector3.ZERO
-var _pull_origin: Vector2 = Vector2.ZERO
-var _steer_last_x: float = 0.0
 var _arrow: MeshInstance3D
 var _arrow_mesh: ImmediateMesh
 var _arrow_mat: StandardMaterial3D
@@ -42,154 +29,63 @@ var _guide_label: Label3D
 
 
 func _ready() -> void:
-	_camera = get_node(camera_path) as Camera3D
+	_camera = get_node(camera_path) as CameraController
 	_cap = get_node(cap_path) as CapPhysics
 	_build_visuals()
 	_hide_aim()
 
 
 func _process(_delta: float) -> void:
-	# Pool-style: in the aim view, always show the shot line (to the first wall) while not pulling.
-	if aiming:
-		return
-	var cam := _camera as CameraController
-	if cam != null and cam.phase == CameraController.Phase.AIM and _cap.is_settled():
-		_draw_aim_line(cam.get_heading())
-	elif _dots.multimesh.visible_instance_count > 0 or _arrow.visible:
+	if not _cap.is_settled():
+		if aiming:
+			cancel()
 		_hide_aim()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
-		if touch.pressed:
-			_on_press(touch.index, touch.position)
-		elif touch.index == _touch_index:
-			_release()
-		elif touch.index == _rotate_index:
-			_end_rotate()
-	elif event is InputEventScreenDrag:
-		var drag := event as InputEventScreenDrag
-		if drag.index == _touch_index:
-			_update_aim(drag.position)
-		elif drag.index == _rotate_index:
-			_rotate(drag.position)
-
-
-func _on_press(index: int, screen_pos: Vector2) -> void:
-	if aiming or rotating or not _cap.is_settled() or _is_over_ui(screen_pos):
 		return
-	var cap_screen := _camera.unproject_position(_cap.global_position)
-	var on_cap := screen_pos.distance_to(cap_screen) <= tuning.hit_radius_px
-	var cam := _camera as CameraController
-	if cam != null and cam.motion_enabled:
-		# Bird's-eye: tap the cap to go behind it.
-		if cam.phase != CameraController.Phase.AIM:
-			if on_cap and cam.phase == CameraController.Phase.OVERHEAD:
-				cam.enter_aim_view()
-			return
-		if not cam.is_aim_view_ready():
-			return
-		if on_cap:
-			# Pull back on the cap: power only, along the aim line.
-			_aim_heading = cam.get_heading()
-			_begin_pull(index, screen_pos)
-		else:
-			# Drag anywhere else to swing the aim round the cap; a plain tap goes back to bird's-eye.
-			rotating = true
-			_rotate_index = index
-			_rotate_last_x = screen_pos.x
-			_rotate_moved = 0.0
+	aim_direction = _camera.get_heading()
+	if aiming:
+		_draw_aim()
+	else:
+		_draw_aim_line(aim_direction)
+
+
+## Power meter pressed.
+func begin_charge() -> void:
+	if not _cap.is_settled():
 		return
-	if on_cap:
-		_aim_heading = Vector3.ZERO  # Camera still: free pull-back in any direction.
-		_begin_pull(index, screen_pos)
-
-
-func _begin_pull(index: int, screen_pos: Vector2) -> void:
 	aiming = true
-	_touch_index = index
-	_pull_origin = screen_pos
-	_steer_last_x = screen_pos.x
-	_update_aim(screen_pos)
+	set_charge(0.0)
 
 
-func _rotate(screen_pos: Vector2) -> void:
-	var dx := screen_pos.x - _rotate_last_x
-	_rotate_last_x = screen_pos.x
-	_rotate_moved += absf(dx)
-	(_camera as CameraController).rotate_heading(deg_to_rad(dx * tuning.aim_rotate_deg_per_px))
-
-
-func _end_rotate() -> void:
-	rotating = false
-	_rotate_index = -1
-	if _rotate_moved < tuning.tap_max_move_px:
-		(_camera as CameraController).exit_aim_view()
-
-
-func _update_aim(screen_pos: Vector2) -> void:
+## Power meter dragged: t is 0..1 of the meter's travel.
+func set_charge(t: float) -> void:
 	if not aiming:
 		return
-	var cam := _camera as CameraController
-	if _aim_heading != Vector3.ZERO and cam != null:
-		# Aim view, like pointing a gun: slide sideways to steer (the camera turns with you),
-		# pull straight down the screen for power. Both are measured in screen pixels, so the
-		# camera turning or zooming never changes them.
-		var dx := screen_pos.x - _steer_last_x
-		_steer_last_x = screen_pos.x
-		cam.rotate_heading(deg_to_rad(dx * tuning.pull_steer_deg_per_px))
-		_aim_heading = cam.get_heading()
-		aim_direction = _aim_heading
-		var tp := tuning.power_from_pull_px(screen_pos.y - _pull_origin.y)
-		aim_valid = tp >= 0.0
-		aim_power = maxf(tp, 0.0)
-		_draw_aim()
-		aim_changed.emit(true, aim_power, aim_valid)
-		return
-	var cap_pos := _cap.global_position
-	var ground: Variant = Plane(Vector3.UP, cap_pos.y).intersects_ray(
-			_camera.project_ray_origin(screen_pos), _camera.project_ray_normal(screen_pos))
-	if ground == null:
-		return
-	var pull: Vector3 = (ground as Vector3) - cap_pos
-	pull.y = 0.0
-	var pull_len := pull.length()
-	if pull_len > 0.0001:
-		aim_direction = -pull.normalized()
-	var t := tuning.power_from_drag(pull_len)
-	aim_valid = t >= 0.0
-	aim_power = maxf(t, 0.0)
-	_draw_aim()
+	aim_power = clampf(t, 0.0, 1.0)
+	aim_valid = aim_power >= tuning.meter_dead_zone
+	aim_direction = _camera.get_heading()
 	aim_changed.emit(true, aim_power, aim_valid)
 
 
-func _release() -> void:
-	var fire := aiming and aim_valid and _cap.is_settled()
-	var impulse := tuning.impulse_from_power(aim_power)
+## Power meter released: shoot along the camera heading if there's enough power.
+func release_charge() -> void:
+	if not aiming:
+		return
+	var fire := aim_valid and _cap.is_settled()
+	var t := inverse_lerp(tuning.meter_dead_zone, 1.0, aim_power)
+	var impulse := tuning.impulse_from_power(clampf(t, 0.0, 1.0))
 	aiming = false
-	_touch_index = -1
 	_hide_aim()
 	aim_changed.emit(false, 0.0, false)
-	if fire and _cap.shoot(aim_direction * impulse):
+	if fire and _cap.shoot(_camera.get_heading() * impulse):
 		flicked.emit(impulse)
 
 
 func cancel() -> void:
 	aiming = false
-	rotating = false
-	_touch_index = -1
-	_rotate_index = -1
+	aim_power = 0.0
+	aim_valid = false
 	_hide_aim()
 	aim_changed.emit(false, 0.0, false)
-
-
-func _is_over_ui(screen_pos: Vector2) -> bool:
-	for node in get_tree().get_nodes_in_group(ui_block_group):
-		var c := node as Control
-		if c != null and c.is_visible_in_tree() and c.get_global_rect().has_point(screen_pos):
-			return true
-	return false
 
 
 ## Straight-line slide distance estimate for the dotted guide: friction + linear damping at the physics rate.
@@ -236,7 +132,7 @@ func _draw_aim() -> void:
 		return
 
 	# Dotted guide: predicted straight slide, cut at the first wall the ray hits.
-	var impulse := tuning.impulse_from_power(aim_power)
+	var impulse := tuning.impulse_from_power(clampf(inverse_lerp(tuning.meter_dead_zone, 1.0, aim_power), 0.0, 1.0))
 	var reach := _reach_to_wall(dir, predict_slide_distance(_cap.cap_type, impulse) * tuning.preview_scale)
 	var count := mini(int(reach / tuning.preview_dot_spacing), tuning.preview_max_dots)
 	var mm := _dots.multimesh

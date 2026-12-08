@@ -533,9 +533,103 @@ INPUT SMOKE PASS
 Windowed run saved `tests/results/m1_aim_line.png` (whole line to the far wall in view) and `m1_aim_view.png`
 (pulled and steered). Still not run on an iPhone.
 
+## M1 — round 7: pool-style controls (creator's direction), 2026-12-08
+
+Creator: "we went about this all wrong". The player controls the camera (pinch to zoom, move a finger to look
+around the arena), the cap is the focal point and aims like the cue ball in a 3D pool game, and power comes from a
+pull meter on the side instead of pulling on the cap. The camera only moves by itself when you shoot.
+
+What changed (replaces rounds 3 to 6):
+- **Camera** (`scripts/camera_controller.gd`) is now a **perspective** orbit camera centred on the cap. This replaces
+  the spec's orthographic camera, at the creator's direction, so you can see ahead to the targets.
+  - One finger left/right: swing round the cap. **Where the camera looks is the aim.**
+  - One finger up/down: tilt (within +/-20 degrees of the zoom's angle).
+  - Pinch (two fingers), or mouse wheel / trackpad pinch in the editor: zoom. Zooming out also rises from a low
+    behind-the-cap view (16 degrees) towards bird's-eye (72 degrees), so a zoomed-out view shows the whole arena.
+  - It starts and resets facing from the cap to `aim_look_target` (yard centre now, the hole from M2).
+  - During a shot it only pans to track the cap. It never turns or zooms by itself.
+- **Aim** (`scripts/flick_input.gd`): dotted line from the cap along the camera heading to the first wall.
+- **Power meter** (`scripts/power_meter.gd`, left side of the HUD): press it, drag down (85% of its height = full
+  power), let go to shoot. Under 6% cancels. Locked while the cap moves. Power then goes through the same impulse
+  curve as before, so the harness numbers still apply.
+- Removed: tap-to-aim, pulling on the cap, the bird's-eye/behind-the-cap phases and the Camera: Still button
+  (the player now controls the camera).
+
+Headless import: exit 0, 0 lines with "error" or "warning".
+
+### Shot harness, Godot Physics: PASS, exit 0 (no physics changes this round)
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TOPCAPGO M1 shot harness | Godot 4.7.2-stable (official) | physics engine: GodotPhysics3D | 120 Hz
+Firing 240 shots (8 cases x 30)...
+cap    power           impulse  mean_dist   std_dist   mean_set    max_set   max_tilt  timeouts tunnels guide_pred  max_spin  rebound
+-------------------------------------------------------------------------------------------------------------------------------------
+Light  low                0.96      0.246     0.0002       0.76       0.76      0.000         0       0      0.241      0.66        -
+Light  mid                3.04      2.142     0.0001       1.64       1.64      0.000         0       0      2.096      1.71        -
+Light  max                8.00     10.919     0.0001       3.00       3.00      0.000         0       0     10.811      4.86        -
+Light  max_into_wall      8.00      0.253     0.0001       1.98       1.98      0.000         0       0     10.811      1.79    0.483
+Heavy  low                0.96      0.084     0.0002       0.54       0.54      0.000         0       0      0.084      0.43        -
+Heavy  mid                3.04      0.773     0.0002       1.00       1.00      0.000         0       0      0.760      1.10        -
+Heavy  max                8.00      4.160     0.0001       1.77       1.77      0.000         0       0      4.109      3.64        -
+Heavy  max_into_wall      8.00      2.346     0.0003       1.25       1.25      0.000         0       0      4.109      3.23    0.384
+(guide_pred = dotted-guide estimate in units; max_spin = peak |spin| rad/s;
+ rebound = wall shots only, speed back off the wall / speed into it. Info only, not checks)
+Saved tests/results/m1_harness.csv
+[PASS] 1. every shot settles before max_settle_time (timeouts: 0)
+[PASS] 2. max_tilt_deg < 2.0 (worst: 0.000)
+[PASS] 3. stddev_distance < 3% of mean
+[PASS] 4. no shot ends up past a wall (tunnels: 0)
+[PASS] 5. light vs heavy differ >= 15% at equal impulse: low=65.8% mid=63.9% max=61.9%
+HARNESS PASS
+```
+
+### Input smoke test: PASS, exit 0
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Input smoke test | viewport (1280.0, 1280.0) | physics GodotPhysics3D
+[PASS] camera is a perspective (3D) view
+[PASS] camera starts behind the cap, facing the yard centre
+[PASS] aim line is shown from the cap
+[PASS] dragging 100 px right swings the aim 25 degrees right (-25.0)
+[PASS] dragging down tilts the camera (0.0 -> 7.2)
+[PASS] pinching apart zooms in (0.45 -> 0.00)
+[PASS] pinching together zooms out (0.00 -> 0.61)
+[PASS] mouse wheel zooms (editor)
+[PASS] touches on the power meter don't swing the camera
+[PASS] pressing the power meter starts charging
+[PASS] dragging the meter half way gives half power (0.50)
+[PASS] power arrow and guide show while charging
+[PASS] camera doesn't move while charging
+[PASS] letting go of the meter fires the shot
+[PASS] power meter is locked while the cap moves
+[PASS] camera auto-pans with the moving cap
+[PASS] camera never turns by itself during the shot
+[PASS] cap travelled along the aim (moved (1.846921, 0.0, -0.079286), 1.85)
+[PASS] camera ends on the stopped cap (on screen at (640.0, 926.0026))
+[PASS] power meter unlocks once the cap stops
+[PASS] a tiny meter pull does not shoot
+[PASS] toggle swaps cap type (Light -> Heavy)
+[PASS] swap keeps position
+[PASS] swap applies mass
+[PASS] reset returns cap to spawn
+[PASS] reset faces the camera back at the yard centre
+[PASS] debug shot fires (1)
+[PASS] debug shot fires (2)
+[PASS] debug shot repeats (1.260 vs 1.260)
+HUD readout:
+Cap: Heavy (ready)
+Last impulse: 4.00
+Last distance: 1.26 u (13 cm)
+Peak speed: 3.15 u/s
+Settle time: 1.18 s
+FPS: 145
+INPUT SMOKE PASS
+```
+Windowed run saved `tests/results/m1_start_view.png`, `m1_zoomed_out.png`, `m1_charging.png` and `m1_shot_follow.png`.
+
 ## M1 — iPhone feel notes (creator)
 
-Played on the Mac first (round 2 above). Not yet tested on device. Fill this in after playing on the iPhone:
+Played on the Mac first (round 2 above). Round 6 build was installed on the creator's iPhone 15 Pro on 2026-12-08; round 7 changed the controls after that. Fill this in after playing on the iPhone:
 
 - Device / iOS version:
 - Flick power range (too weak / right / too strong):

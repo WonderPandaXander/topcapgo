@@ -21,15 +21,14 @@ but this scale keeps the physics stable and the cap readable). Gravity is Godot'
 ## Run in the editor
 1. Open Godot, Import, pick this folder's `project.godot`.
 2. Press Play (F5). `scenes/main.tscn` is the main scene.
-3. The mouse acts as a finger (`emulate_touch_from_mouse` is on). The game starts in a bird's-eye view.
-   **Tap the cap** and the camera glides in behind it. Like aiming in pool, **drag anywhere away from the cap** to swing
-   the aim round it (the camera and a dotted line follow); a plain tap away goes back to bird's-eye. The view zooms out to show the whole line to the first
-   wall. Then press the cap and pull **down the screen** for power; slide sideways while pulling to steer, like pointing
-   a gun (the camera turns with you). Release to shoot. Short drags (under `min_drag`) cancel. The camera follows the shot,
-   stops when the cap stops, then returns to bird's-eye.
+3. Controls (pool-style). The mouse acts as a finger (`emulate_touch_from_mouse` is on).
+   - **Drag** anywhere on the arena: left/right swings the camera round your cap, and where it looks is your aim.
+     Up/down tilts the camera.
+   - **Zoom:** pinch on the phone; mouse wheel or trackpad pinch in the editor. Zooming out rises towards bird's-eye.
+   - **Shoot:** press the **power meter** on the left, drag it down, let go. A tiny pull cancels.
+   - The camera only moves by itself during a shot, to follow the cap.
 4. Buttons: **Reset** puts the cap back at the start, **Cap: Light/Heavy** swaps the type in place (only when the cap is still),
-   **Debug shot** fires the same fixed shot every time from `debug_spawn`, **Camera: Moving/Still** turns the camera
-   moves off (bird's-eye only, one touch to aim) for anyone who gets dizzy.
+   **Debug shot** fires the same fixed shot every time from `debug_spawn`.
 
 ## Tests
 ```bash
@@ -40,7 +39,7 @@ $GODOT --headless --path . --import
 # Writes tests/results/m1_harness.csv
 $GODOT --headless --path . res://tests/shot_harness.tscn
 
-# Input smoke test: drives main.tscn with synthetic touches (flick, dead zone, swap, reset, debug shot)
+# Input smoke test: drives main.tscn with synthetic touches/mouse (orbit, tilt, pinch, power meter, shot follow, swap, reset, debug shot)
 $GODOT --headless --path . res://tests/input_smoke.tscn
 ```
 To compare physics engines without editing `project.godot`, put an `override.cfg` in the project root containing
@@ -52,16 +51,25 @@ Everything you'd tweak by feel lives in resources or exported variables, editabl
 | What | Where |
 |------|-------|
 | Light / heavy caps: mass, friction, bounce, linear & angular damping, colour, coin colour (`insert_color`) | `config/caps/light.tres`, `config/caps/heavy.tres` |
-| Flick: hit radius, aim swing speed, aim line length, pull-to-steer speed, pull power in pixels, min/max drag, min/max impulse, power curve, arrow & guide look, debug shot | `config/flick_tuning.tres` |
+| Shot: power meter dead zone, min/max impulse, power curve, aim line & guide look, debug shot | `config/flick_tuning.tres` |
+| Power meter travel and colours | exported on `PowerMeter` in `scenes/ui/hud.tscn` (`scripts/power_meter.gd`) |
 | Cap size, settle speed/time, max settle time | exported on `scenes/actors/bottle_cap.tscn` (`scripts/cap_physics.gd`) |
-| Camera pitch, framing margin, bird's-eye, tap-to-aim view (`aim_look_target`, pitch, where the cap and line end sit on screen, zoom limits, glide time), shot follow, hold and return speed | exported on the Camera node in `scenes/main.tscn` (`scripts/camera_controller.gd`) |
+| Camera: field of view, zoom distances, pitch at closest/farthest zoom, tilt range, look-ahead, touch sensitivity (orbit, tilt, pinch, wheel), follow speed | exported on the Camera node in `scenes/main.tscn` (`scripts/camera_controller.gd`) |
 | Yard size, wall sizes, floor/wall friction and bounce, concrete look | exported on `scenes/yard.tscn` (`scripts/yard.gd`) |
 | Harness thresholds, power levels, spawns | exported on `tests/shot_harness.tscn` |
 
 After changing a cap or flick value, rerun the harness. Check 5 needs light and heavy at least 15 % apart.
 
 ## Run on your iPhone
-Claude Code has **not** built or run this on a device. These are the steps:
+The project has an iOS export preset (`export_presets.cfg`: team `75U44C6T4U`, bundle `com.topcapgo.sqobhingo`,
+exports an Xcode project). Quick path from the command line, with the phone unlocked:
+```bash
+$GODOT --headless --path . --export-debug "iOS" build/ios/TOPCAPGO.ipa
+xattr -cr build/ios   # Desktop files carry Finder metadata that breaks code signing
+xcodebuild -project build/ios/TOPCAPGO.xcodeproj -scheme TOPCAPGO -configuration Debug -destination 'generic/platform=iOS' -allowProvisioningUpdates -derivedDataPath /tmp/topcapgo_dd build
+xcrun devicectl device install app --device <device id from 'xcrun devicectl list devices'> /tmp/topcapgo_dd/Build/Products/Debug-iphoneos/TOPCAPGO.app
+```
+Build DerivedData outside the Desktop folder for the same signing reason. Manual steps in the editor:
 
 1. **Export templates:** in Godot, Editor → Manage Export Templates → Download and Install (for 4.7.2).
 2. **iOS preset:** Project → Export → Add… → iOS.

@@ -1,5 +1,5 @@
 extends Node3D
-## M1 sandbox wiring: cap, flick input, camera and HUD.
+## M1 sandbox wiring: cap, pool-style aim (camera heading + side power meter), camera and HUD.
 
 @export var cap_types: Array[CapType] = []
 @export var tuning: FlickTuning
@@ -26,22 +26,18 @@ func _ready() -> void:
 	hud.toggle_type_pressed.connect(_on_toggle_type)
 	hud.debug_shot_pressed.connect(_on_debug_shot)
 	flick.aim_changed.connect(hud.show_power)
-	hud.camera_motion_pressed.connect(_on_camera_motion)
+	hud.power_meter.charge_started.connect(flick.begin_charge)
+	hud.power_meter.charge_changed.connect(flick.set_charge)
+	hud.power_meter.charge_released.connect(func(_p: float) -> void: flick.release_charge())
 	hud.set_type_label(cap.cap_type.display_name)
-	hud.set_camera_motion_label(camera.motion_enabled)
-
-
-func _on_camera_motion() -> void:
-	flick.cancel()
-	camera.set_motion_enabled(not camera.motion_enabled)
-	hud.set_camera_motion_label(camera.motion_enabled)
+	camera.face_towards(camera.aim_look_target)
 
 
 func _on_reset() -> void:
 	flick.cancel()
 	_pending_debug_ticks = -1
-	camera.exit_aim_view()
 	cap.reset_to(reset_spawn)
+	camera.face_towards(camera.aim_look_target)
 
 
 func _on_toggle_type() -> void:
@@ -54,8 +50,8 @@ func _on_toggle_type() -> void:
 
 func _on_debug_shot() -> void:
 	flick.cancel()
-	camera.exit_aim_view()
 	cap.reset_to(tuning.debug_spawn)
+	camera.set_heading(tuning.debug_direction)
 	_pending_debug_ticks = debug_shot_delay_ticks
 
 
@@ -69,6 +65,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
+	hud.power_meter.enabled = cap.is_settled() and _pending_debug_ticks < 0
 	var state := "moving" if cap.is_shooting else "ready"
 	hud.set_readout("Cap: %s (%s)\nLast impulse: %.2f\nLast distance: %.2f u (%.0f cm)\nPeak speed: %.2f u/s\nSettle time: %.2f s%s\nFPS: %d" % [
 		cap.cap_type.display_name, state, cap.last_impulse, cap.last_distance, cap.last_distance * 10.0,
