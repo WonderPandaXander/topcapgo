@@ -1,8 +1,9 @@
 class_name CameraController
 extends Camera3D
 ## Orthographic camera. Default framing shows the whole yard at a fixed angle.
-## On a shot it swings in behind the cap (looking along the shot), holds briefly, then pulls out to the
-## full-yard view so you can watch where the cap goes.
+## On a shot it swings in behind the cap (the player's point of view, looking along the shot) and follows
+## the cap the whole way, so you see the hit from behind. When the cap stops the camera stops with it,
+## holds briefly, then eases back out to the full-yard view for the next aim.
 
 @export var cap_path: NodePath
 @export var pitch_deg: float = 50.0
@@ -23,12 +24,14 @@ extends Camera3D
 @export var behind_lead: float = 0.8
 ## Seconds spent swinging in behind the cap.
 @export var behind_in_time: float = 0.25
-## Seconds held behind the cap before pulling out.
-@export var behind_hold_time: float = 0.35
+## How tightly the camera tracks the cap during the shot (per second, exponential; higher = tighter).
+@export var follow_speed: float = 8.0
+## Seconds to stay on the stopped cap before pulling back out to the full yard.
+@export var settled_hold_time: float = 0.8
 ## How quickly the pull-out eases back to the full view (per second, exponential).
 @export var pull_out_speed: float = 3.0
 
-enum Phase { IDLE, BEHIND, PULL_OUT }
+enum Phase { IDLE, BEHIND, SETTLED_HOLD, PULL_OUT }
 
 var phase: Phase = Phase.IDLE
 
@@ -52,6 +55,7 @@ func _ready() -> void:
 	_cap = get_node_or_null(cap_path) as CapPhysics
 	if _cap != null:
 		_cap.shot_started.connect(_on_shot_started)
+		_cap.shot_settled.connect(_on_shot_settled)
 	get_viewport().size_changed.connect(_update_default_size)
 	_update_default_size()
 	_focus = yard_center
@@ -80,6 +84,12 @@ func _on_shot_started() -> void:
 	_phase_time = 0.0
 
 
+func _on_shot_settled(_distance: float, _peak: float, _duration: float) -> void:
+	if phase == Phase.BEHIND:
+		phase = Phase.SETTLED_HOLD
+		_phase_time = 0.0
+
+
 func _process(delta: float) -> void:
 	_phase_time += delta
 	match phase:
@@ -88,11 +98,19 @@ func _process(delta: float) -> void:
 			var behind_yaw := rad_to_deg(atan2(-_shot_dir.x, -_shot_dir.z))
 			var target := _cap_focus() + _shot_dir * behind_lead
 			var k := smoothstep(0.0, 1.0, clampf(_phase_time / maxf(behind_in_time, 0.001), 0.0, 1.0))
-			_focus = _from_focus.lerp(target, k)
+			if k < 1.0:
+				_focus = _from_focus.lerp(target, k)
+			else:
+				# Follow the cap; the camera keeps the shot's heading so a wall hit is seen from behind.
+				_focus = _focus.lerp(target, 1.0 - exp(-follow_speed * delta))
 			_pitch = lerpf(_from_pitch, behind_pitch_deg, k)
 			_yaw = rad_to_deg(lerp_angle(deg_to_rad(_from_yaw), deg_to_rad(behind_yaw), k))
 			size = lerpf(_from_size, behind_size, k)
-			if _phase_time >= behind_in_time + behind_hold_time:
+		Phase.SETTLED_HOLD:
+			# The cap has stopped: let the camera finish catching up, then stay put.
+			var rest := _cap_focus() + _shot_dir * behind_lead
+			_focus = _focus.lerp(rest, 1.0 - exp(-follow_speed * delta))
+			if _phase_time >= settled_hold_time:
 				phase = Phase.PULL_OUT
 				_phase_time = 0.0
 		Phase.PULL_OUT, Phase.IDLE:

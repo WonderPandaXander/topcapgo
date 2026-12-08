@@ -56,7 +56,17 @@ func _run() -> void:
 	var cam := _camera as CameraController
 	_expect(cam.phase != CameraController.Phase.IDLE, "shot camera leaves the default view on a shot")
 	_touch(_camera.unproject_position(_cap.global_position), false)
+	while _cap.is_shooting:
+		await get_tree().physics_frame
+	await _ticks(30)
+	_expect(cam.phase == CameraController.Phase.SETTLED_HOLD, "camera stays on the cap right after it stops")
+	var cam_a := _camera.global_position
+	await _ticks(30)
+	_expect(_camera.global_position.distance_to(cam_a) < 0.05, "camera is still once the cap has stopped (moved %.3f)" % _camera.global_position.distance_to(cam_a))
+	if shots:
+		await _screenshot("m1_shot_camera_stopped.png")
 	await _until_settled()
+	_expect(cam.phase == CameraController.Phase.IDLE, "camera returns to the full-yard view for the next aim")
 	var moved := _cap.global_position - start
 	_expect(moved.x > 0.5 and absf(moved.z) < 0.2 * moved.x, "cap travelled +X (moved %s, distance %.2f)" % [moved, _cap.last_distance])
 
@@ -144,7 +154,7 @@ func _until_settled() -> void:
 	while _cap.is_shooting and guard < 2000:
 		await get_tree().physics_frame
 		guard += 1
-	await _ticks(90)  # let the camera ease back
+	await _ticks(360)  # hold on the stopped cap, then ease back to the full yard
 
 
 func _screenshot(file: String) -> void:

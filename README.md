@@ -49,7 +49,7 @@ Everything you'd tweak by feel lives in resources or exported variables, editabl
 | Light / heavy caps: mass, friction, bounce, linear & angular damping, colour, coin colour (`insert_color`) | `config/caps/light.tres`, `config/caps/heavy.tres` |
 | Flick: hit radius, min/max drag, min/max impulse, power curve, arrow & guide look, debug shot | `config/flick_tuning.tres` |
 | Cap size, settle speed/time, max settle time | exported on `scenes/actors/bottle_cap.tscn` (`scripts/cap_physics.gd`) |
-| Camera pitch, framing margin, behind-the-cap shot view (pitch, zoom, hold time, pull-out speed) | exported on the Camera node in `scenes/main.tscn` (`scripts/camera_controller.gd`) |
+| Camera pitch, framing margin, behind-the-cap shot view (pitch, zoom, follow speed, hold on the stopped cap, pull-out speed) | exported on the Camera node in `scenes/main.tscn` (`scripts/camera_controller.gd`) |
 | Yard size, wall sizes, floor/wall friction and bounce, concrete look | exported on `scenes/yard.tscn` (`scripts/yard.gd`) |
 | Harness thresholds, power levels, spawns | exported on `tests/shot_harness.tscn` |
 
