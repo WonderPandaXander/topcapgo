@@ -48,9 +48,21 @@ text = "Reset"
 layout_mode = 2
 text = "Cap: Light"
 
+[node name="NextStart" type="Button" parent="Margin/Layout/Buttons"]
+layout_mode = 2
+text = "Start 1"
+
 [node name="DebugShot" type="Button" parent="Margin/Layout/Buttons"]
 layout_mode = 2
 text = "Debug shot"
+
+[node name="Banner" type="Label" parent="Margin"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+horizontal_alignment = 1
+text = "IN THE HOLE"
 
 [node name="PowerBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2

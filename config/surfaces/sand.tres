@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SurfaceType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/surface_type.gd" id="1_surface"]
+
+[resource]
+script = ExtResource("1_surface")
+display_name = "Sand"
+extra_linear_damp = 2.2
+extra_angular_damp = 4.0
+color = Color(0.82, 0.71, 0.5, 1)
+grain = 0.3
+grain_frequency = 0.12
+grain_seed = 33
+cracks = 0

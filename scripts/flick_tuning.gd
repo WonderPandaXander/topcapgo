@@ -25,7 +25,7 @@ extends Resource
 @export var aim_line_max_length: float = 16.0
 
 @export_group("Debug shot")
-@export var debug_spawn: Vector3 = Vector3(-5.5, 0.0, 2.5)
+@export var debug_spawn: Vector3 = Vector3(-6.5, 0.0, 2.6)
 @export var debug_direction: Vector3 = Vector3(1.0, 0.0, 0.0)
 @export var debug_impulse: float = 4.0
 

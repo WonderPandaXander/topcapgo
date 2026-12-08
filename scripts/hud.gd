@@ -1,10 +1,12 @@
 class_name Hud
 extends CanvasLayer
-## M1 debug HUD: Reset, Light/Heavy toggle, Debug shot, power meter and a readout. Kept inside the safe area.
+## Debug HUD: Reset, Light/Heavy toggle, start spot, Debug shot, power meter, a banner and a readout.
+## Kept inside the safe area.
 
 signal reset_pressed
 signal toggle_type_pressed
 signal debug_shot_pressed
+signal next_start_pressed
 
 @export var min_margin: float = 16.0
 @export var button_size: Vector2 = Vector2(180.0, 88.0)  ## >= 44 pt on device
@@ -19,6 +21,8 @@ var readout_text: String = ""
 @onready var _reset: Button = $Margin/Layout/Buttons/Reset
 @onready var _toggle: Button = $Margin/Layout/Buttons/ToggleType
 @onready var _debug: Button = $Margin/Layout/Buttons/DebugShot
+@onready var _next_start: Button = $Margin/Layout/Buttons/NextStart
+@onready var _banner: Label = $Margin/Banner
 @onready var power_meter: PowerMeter = $Margin/Layout/Left/PowerMeter
 @onready var _power_box: VBoxContainer = $Margin/PowerBox
 @onready var _power_bar: ProgressBar = $Margin/PowerBox/PowerBar
@@ -26,7 +30,7 @@ var readout_text: String = ""
 
 
 func _ready() -> void:
-	for b in [_reset, _toggle, _debug]:
+	for b in [_reset, _toggle, _next_start, _debug]:
 		var button := b as Button
 		button.custom_minimum_size = button_size
 		button.add_theme_font_size_override("font_size", font_size)
@@ -41,6 +45,10 @@ func _ready() -> void:
 	_reset.pressed.connect(func() -> void: reset_pressed.emit())
 	_toggle.pressed.connect(func() -> void: toggle_type_pressed.emit())
 	_debug.pressed.connect(func() -> void: debug_shot_pressed.emit())
+	_next_start.pressed.connect(func() -> void: next_start_pressed.emit())
+	_banner.add_theme_font_size_override("font_size", 56)
+	_banner.add_theme_color_override("font_outline_color", Color.BLACK)
+	_banner.add_theme_constant_override("outline_size", 12)
 	power_meter.add_to_group(&"hud_blocks_camera")
 	power_meter.custom_minimum_size.x = power_meter_width
 	_power_box.visible = false
@@ -50,6 +58,20 @@ func _ready() -> void:
 
 func set_type_label(type_name: String) -> void:
 	_toggle.text = "Cap: %s" % type_name
+
+
+func set_start_label(number: int) -> void:
+	_next_start.text = "Start %d" % number
+
+
+## Big message across the top (empty text hides it).
+func show_banner(text: String) -> void:
+	_banner.text = text
+	_banner.visible = not text.is_empty()
+
+
+func banner_text() -> String:
+	return _banner.text if _banner.visible else ""
 
 
 func set_readout(text: String) -> void:

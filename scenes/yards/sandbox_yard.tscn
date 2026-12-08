@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/yard.gd" id="1_yard"]
+[ext_resource type="Script" path="res://scripts/block.gd" id="2_block"]
+
+[node name="SandboxYard" type="Node3D"]
+script = ExtResource("1_yard")
+perimeter_walls = true
+
+[node name="InnerWall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -1.5)
+script = ExtResource("2_block")
+size = Vector3(0.3, 0.6, 5)

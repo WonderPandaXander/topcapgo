@@ -1,7 +1,7 @@
 [gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/yard.tscn" id="2_yard"]
+[ext_resource type="PackedScene" path="res://scenes/yards/concrete_alley.tscn" id="2_yard"]
 [ext_resource type="PackedScene" path="res://scenes/actors/bottle_cap.tscn" id="3_cap"]
 [ext_resource type="Script" path="res://scripts/camera_controller.gd" id="4_cam"]
 [ext_resource type="Script" path="res://scripts/flick_input.gd" id="5_flick"]
@@ -32,12 +32,12 @@ light_energy = 1.1
 shadow_enabled = true
 shadow_blur = 1.5
 directional_shadow_mode = 0
-directional_shadow_max_distance = 45.0
+directional_shadow_max_distance = 60.0
 
 [node name="Yard" parent="." instance=ExtResource("2_yard")]
 
 [node name="Cap" parent="." instance=ExtResource("3_cap")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.04, 2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 0.04, 3.8)
 
 [node name="Camera" type="Camera3D" parent="."]
 current = true

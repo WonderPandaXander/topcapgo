@@ -15,6 +15,6 @@ preview_dot_spacing = 0.3
 preview_max_dots = 64
 preview_scale = 1.0
 aim_line_max_length = 16.0
-debug_spawn = Vector3(-5.5, 0, 2.5)
+debug_spawn = Vector3(-6.5, 0, 2.6)
 debug_direction = Vector3(1, 0, 0)
 debug_impulse = 4.0

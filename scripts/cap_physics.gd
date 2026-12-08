@@ -1,7 +1,7 @@
 class_name CapPhysics
 extends RigidBody3D
 ## A bottle cap that slides and spins flat like a puck. It only moves through impulses;
-## reset_to() is the one allowed teleport in M1.
+## reset_to() is the only teleport: used for reset and out-of-bounds edge placement.
 
 signal shot_started
 signal shot_settled(distance: float, peak_speed: float, duration: float)
@@ -20,6 +20,8 @@ signal shot_settled(distance: float, peak_speed: float, duration: float)
 @export var settle_speed: float = 0.05
 @export var settle_time: float = 0.3
 @export var max_settle_time: float = 8.0
+## A cap that drops below this height has fallen off the world: the shot ends at once (the yard then puts it back).
+@export var fall_limit_y: float = -2.0
 
 @export_group("Visual")
 @export var build_visual: bool = true
@@ -129,7 +131,7 @@ func _physics_process(delta: float) -> void:
 		_slow_time += delta
 	else:
 		_slow_time = 0.0
-	if _slow_time >= settle_time:
+	if _slow_time >= settle_time or global_position.y < fall_limit_y:
 		_finish(false)
 	elif _elapsed >= max_settle_time:
 		push_warning("Cap did not settle within %.1f s (speed %.3f); force-stopping." % [max_settle_time, speed])

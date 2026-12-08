@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SurfaceType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/surface_type.gd" id="1_surface"]
+
+[resource]
+script = ExtResource("1_surface")
+display_name = "Rough concrete"
+extra_linear_damp = 0.6
+extra_angular_damp = 1.0
+color = Color(0.45, 0.44, 0.42, 1)
+grain = 0.45
+grain_frequency = 0.09
+grain_seed = 21
+cracks = 9

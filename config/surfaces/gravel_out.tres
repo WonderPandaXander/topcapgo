@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SurfaceType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/surface_type.gd" id="1_surface"]
+
+[resource]
+script = ExtResource("1_surface")
+display_name = "Out of bounds (gravel)"
+extra_linear_damp = 4.0
+extra_angular_damp = 6.0
+color = Color(0.3, 0.29, 0.27, 1)
+grain = 0.6
+grain_frequency = 0.15
+grain_seed = 55
+cracks = 0
