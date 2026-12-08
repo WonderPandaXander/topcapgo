@@ -31,6 +31,8 @@ extends Node3D
 @export var edge_search_step: float = 0.05
 ## Below this height (local) a cap has fallen off the world.
 @export var fall_limit: float = -2.0
+## What blocks an edge spot: world (1) and caps (2). The harness uses 1 because its caps share a yard.
+@export_flags_3d_physics var edge_query_mask: int = 3
 
 @export_group("Look")
 @export var build_visuals: bool = true
@@ -161,12 +163,12 @@ func nearest_legal_edge_point(world_point: Vector3, radius: float, height: float
 	shape.height = height
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
-	query.collision_mask = 1 | 2
+	query.collision_mask = edge_query_mask
 	query.exclude = exclude
 	var space := get_world_3d().direct_space_state
 	for c in candidates:
 		var world := to_global(Vector3(c.x, 0.0, c.y))
-		if hole != null and hole.flat_distance(world) < hole.config.radius + radius + edge_padding:
+		if hole != null and hole.flat_distance(world) < hole.top_radius() + radius + edge_padding:
 			continue
 		# Lift the test shape just clear of the floor so only obstacles and caps count.
 		query.transform = Transform3D(Basis.IDENTITY, world + Vector3(0.0, height * 0.5 + 0.02, 0.0))
@@ -265,7 +267,7 @@ func _build_floor_visual(outer: Vector2) -> void:
 	mi.name = "FloorSurface"
 	mi.material_override = yard_mat
 	if hole != null:
-		mi.mesh = _plane_with_hole(size * 0.5, Vector2(hole.position.x, hole.position.z), hole.config.radius, 96)
+		mi.mesh = _plane_with_hole(size * 0.5, Vector2(hole.position.x, hole.position.z), hole.top_radius(), 96)
 	else:
 		var plane := PlaneMesh.new()
 		plane.size = size

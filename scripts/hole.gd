@@ -11,39 +11,75 @@ var _space_material: PhysicsMaterial
 
 ## Half-width of the square the yard must leave open in its floor slab.
 func cutout_half() -> float:
-	return config.radius + 0.05
+	return top_radius() + 0.08
 
 
+## Radius of the opening at floor level (the pit radius plus the bevel).
+func top_radius() -> float:
+	return config.radius + (config.lip_bevel_width if config.lip_bevel > 0.0 else 0.0)
+
+
+## Fills the square gap with one convex piece per segment, so no collision face is buried under the floor
+## (a buried face catches a sliding cap). In cross-section each piece runs: floor level from the square's edge in to
+## the top of the bevel, down the 45-degree bevel, down the pit wall, along the pit floor and back up the square's edge.
 func build(floor_material: PhysicsMaterial, floor_thickness: float, visuals: bool) -> void:
+	var mat := PhysicsMaterial.new()
+	mat.friction = floor_material.friction
+	mat.bounce = config.wall_bounce
+	mat.absorbent = true
 	var body := StaticBody3D.new()
 	body.name = "HoleBody"
-	body.physics_material_override = floor_material
+	body.physics_material_override = mat
 	body.collision_layer = 1
 	body.collision_mask = 0
 	add_child(body)
 	var r := config.radius
+	var c := config.lip_bevel
+	var d := config.pit_depth
+	var half := cutout_half()
 	var n := maxi(config.segments, 8)
-	# Ring boxes reach from the opening out past the corners of the square gap.
-	var width := cutout_half() * sqrt(2.0) - r + 0.1
-	var tangential := 2.0 * (r + width) * tan(PI / float(n)) * 1.05
+	# One triangle mesh for the whole gap: floor-level ring out to the square, bevel and pit wall.
+	var faces := PackedVector3Array()
 	for i in n:
-		var a := TAU * float(i) / float(n)
-		var dir := Vector3(cos(a), 0.0, sin(a))
-		var col := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(width, config.pit_depth, tangential)
-		col.shape = shape
-		col.transform = Transform3D(Basis(Vector3.UP, -a), dir * (r + width * 0.5) + Vector3(0.0, -config.pit_depth * 0.5, 0.0))
-		body.add_child(col)
+		var a0 := TAU * float(i) / float(n)
+		var a1 := TAU * float(i + 1) / float(n)
+		var d0 := Vector3(cos(a0), 0.0, sin(a0))
+		var d1 := Vector3(cos(a1), 0.0, sin(a1))
+		var q0 := d0 * half / maxf(absf(d0.x), absf(d0.z))
+		var q1 := d1 * half / maxf(absf(d1.x), absf(d1.z))
+		var t0 := d0 * top_radius()
+		var t1 := d1 * top_radius()
+		var b0 := d0 * r + Vector3(0.0, -c, 0.0)
+		var b1 := d1 * r + Vector3(0.0, -c, 0.0)
+		var w0 := d0 * r + Vector3(0.0, -d, 0.0)
+		var w1 := d1 * r + Vector3(0.0, -d, 0.0)
+		_quad(faces, t0, t1, q1, q0)
+		for k in 4:
+			var ca := PI * 0.25 + PI * 0.5 * float(k)
+			if ca > a0 + 1e-6 and ca < a1 - 1e-6:
+				var corner := Vector3(cos(ca), 0.0, sin(ca)) * half * sqrt(2.0)
+				faces.append_array([q0, q1, corner])
+		if c > 0.0:
+			_quad(faces, b0, b1, t1, t0)
+		_quad(faces, w0, w1, b1, b0)
+	var trimesh := ConcavePolygonShape3D.new()
+	trimesh.set_faces(faces)
+	trimesh.backface_collision = true
+	var col := CollisionShape3D.new()
+	col.shape = trimesh
+	body.add_child(col)
 	var pit := CollisionShape3D.new()
 	var pit_shape := BoxShape3D.new()
-	var span := (r + width) * 2.0
-	pit_shape.size = Vector3(span, floor_thickness, span)
+	pit_shape.size = Vector3(half * 2.0, floor_thickness, half * 2.0)
 	pit.shape = pit_shape
-	pit.position = Vector3(0.0, -config.pit_depth - floor_thickness * 0.5, 0.0)
+	pit.position = Vector3(0.0, -d - floor_thickness * 0.5, 0.0)
 	body.add_child(pit)
 	if visuals:
 		_build_visuals()
+
+
+static func _quad(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	faces.append_array([a, b, c, a, c, d])
 
 
 ## Horizontal distance from the hole's centre to a world point.
@@ -59,7 +95,7 @@ func footprint_inside(cap: CapPhysics) -> bool:
 
 ## Any part of the cap is over the opening (used to count near misses on the lip).
 func overlaps_opening(cap: CapPhysics) -> bool:
-	return flat_distance(cap.global_position) < config.radius + cap.radius
+	return flat_distance(cap.global_position) < top_radius() + cap.radius
 
 
 ## 2. The cap's centre is below the capture depth.
@@ -104,11 +140,11 @@ func _build_visuals() -> void:
 	bottom_mat.albedo_color = config.pit_color.lightened(0.08)
 	bottom.material_override = bottom_mat
 	add_child(bottom)
-	# Painted rim so the edge of the opening reads clearly from any camera height.
+	# Painted rim (the bevel plus a thin band round it) so the edge reads clearly from any camera height.
 	var rim := MeshInstance3D.new()
 	rim.name = "Rim"
-	rim.mesh = annulus(r, r + config.rim_width, tube.radial_segments)
-	rim.position = Vector3(0.0, 0.006, 0.0)
+	rim.mesh = annulus(r, top_radius() + config.rim_width, tube.radial_segments, -config.lip_bevel, top_radius())
+	rim.position = Vector3(0.0, 0.004, 0.0)
 	var rim_mat := StandardMaterial3D.new()
 	rim_mat.albedo_color = config.rim_color
 	rim_mat.roughness = 0.9
@@ -118,18 +154,25 @@ func _build_visuals() -> void:
 	add_child(rim)
 
 
-## Flat ring in the XZ plane, facing up.
-static func annulus(inner: float, outer: float, segments: int) -> ArrayMesh:
+## Ring in the XZ plane, facing up. The inner edge sits at inner_y and rises to 0 at slope_to (a bevel), then flat.
+static func annulus(inner: float, outer: float, segments: int, inner_y: float = 0.0, slope_to: float = -1.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
 	for i in segments:
 		var a0 := TAU * float(i) / float(segments)
 		var a1 := TAU * float(i + 1) / float(segments)
-		var i0 := Vector3(cos(a0), 0.0, sin(a0)) * inner
-		var o0 := Vector3(cos(a0), 0.0, sin(a0)) * outer
-		var i1 := Vector3(cos(a1), 0.0, sin(a1)) * inner
-		var o1 := Vector3(cos(a1), 0.0, sin(a1)) * outer
-		for v in [i0, i1, o1, i0, o1, o0]:
-			st.add_vertex(v)
+		var d0 := Vector3(cos(a0), 0.0, sin(a0))
+		var d1 := Vector3(cos(a1), 0.0, sin(a1))
+		var rings: Array[Vector2] = [Vector2(inner, inner_y)]  # (radius, height)
+		if slope_to > inner:
+			rings.append(Vector2(slope_to, 0.0))
+		rings.append(Vector2(outer, 0.0))
+		for k in rings.size() - 1:
+			var p0 := d0 * rings[k].x + Vector3(0.0, rings[k].y, 0.0)
+			var p1 := d1 * rings[k].x + Vector3(0.0, rings[k].y, 0.0)
+			var q0 := d0 * rings[k + 1].x + Vector3(0.0, rings[k + 1].y, 0.0)
+			var q1 := d1 * rings[k + 1].x + Vector3(0.0, rings[k + 1].y, 0.0)
+			for v in [p0, p1, q1, p0, q1, q0]:
+				st.add_vertex(v)
 	return st.commit()

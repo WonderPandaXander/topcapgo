@@ -10,10 +10,18 @@ extends Resource
 @export var radius: float = 0.45
 ## How deep the pit floor is below the yard floor. Deeper than a cap is tall, so a cap in the pit can't slide out.
 @export var pit_depth: float = 0.16
+## Rounded-off lip: a bevel round the top of the opening, this deep. A cap skimming fast over the hole dips less
+## than this, rides up the bevel and carries on. A slower cap drops below it and hits the pit wall.
+## A cap resting with its edge only on the bevel slides in.
+@export var lip_bevel: float = 0.04
+## How far the bevel reaches out from the pit wall. The opening at floor level is radius + lip_bevel_width.
+@export var lip_bevel_width: float = 0.04
 ## Collision sides used to build the round opening (inner faces of a ring of boxes).
-@export var segments: int = 24
-## Width of the painted rim ring around the opening (visual only).
-@export var rim_width: float = 0.07
+@export var segments: int = 32
+## Pit walls and bevel soak up bounce (absorbent material), so caps don't spring back out of the hole.
+@export var wall_bounce: float = 0.3
+## Width of the painted band round the top of the opening, outside the bevel (visual only).
+@export var rim_width: float = 0.04
 
 @export_group("Capture")
 @export var capture_depth: float = 0.06

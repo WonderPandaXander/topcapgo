@@ -1,0 +1,122 @@
+group,label,cap,power,impulse,captured,first_pass_captured,lip,out,end_x,end_z,end_y,distance
+surface,Smooth concrete,Light,0.50,3.041,false,false,false,false,-3.357,2.475,0.039,2.142
+surface,Smooth concrete,Heavy,0.50,3.041,false,false,false,false,-4.728,2.475,0.039,0.773
+surface,Rough concrete,Light,0.50,3.041,false,false,false,false,-4.017,2.472,0.039,1.483
+surface,Rough concrete,Heavy,0.50,3.041,false,false,false,false,-4.884,2.479,0.039,0.618
+surface,Sand,Light,0.50,3.041,false,false,false,false,-4.670,2.482,0.039,0.832
+surface,Sand,Heavy,0.50,3.041,false,false,false,false,-5.095,2.484,0.039,0.407
+gentle,stop 0.0 past centre,Light,0.00,2.024,true,true,true,false,0.044,-0.029,-0.122,1.046
+gentle,stop 0.5 past centre,Light,0.00,2.525,true,true,true,false,0.197,-0.023,-0.122,1.199
+graze,offset 0.40, stop 0.0 past,Light,0.00,2.024,false,false,true,false,0.005,0.375,0.038,1.005
+graze,offset 0.40, stop 0.5 past,Light,0.00,2.525,false,false,true,false,0.503,0.389,0.039,1.505
+lip_rest,rest 0.38 from centre,Light,-1.00,0.000,false,false,false,false,0.370,0.004,0.038,0.000
+lip_rest,rest 0.45 from centre,Light,-1.00,0.000,false,false,false,false,0.446,0.002,0.039,0.000
+lip_scan,0.24,Light,-1.00,0.000,true,false,false,false,0.142,-0.008,-0.122,0.000
+lip_scan,0.27,Light,-1.00,0.000,true,false,false,false,0.142,-0.003,-0.122,0.000
+lip_scan,0.30,Light,-1.00,0.000,true,false,false,false,0.137,-0.001,-0.122,0.000
+lip_scan,0.33,Light,-1.00,0.000,true,false,false,false,0.148,0.006,-0.122,0.000
+lip_scan,0.36,Light,-1.00,0.000,false,false,false,false,0.268,0.037,0.033,0.000
+lip_scan,0.39,Light,-1.00,0.000,false,false,false,false,0.381,0.003,0.038,0.000
+pass,power 0.3,Light,0.30,1.678,false,false,true,false,-0.501,-0.012,0.039,0.700
+pass,power 0.4,Light,0.40,2.308,true,true,true,false,0.123,-0.033,-0.122,1.324
+pass,power 0.5,Light,0.50,3.041,true,true,true,false,0.197,-0.017,-0.122,1.399
+pass,power 0.6,Light,0.60,3.868,true,true,true,false,0.190,-0.029,-0.122,1.392
+pass,power 0.7,Light,0.70,4.782,true,true,true,false,0.191,0.008,-0.122,1.393
+pass,power 0.8,Light,0.80,5.778,true,true,true,false,0.025,-0.180,-0.122,1.236
+pass,power 0.9,Light,0.90,6.852,true,true,true,false,0.135,-0.070,-0.122,1.336
+pass,power 1.0,Light,1.00,8.000,false,false,true,false,0.846,-0.074,0.039,2.046
+gentle,stop 0.0 past centre,Heavy,0.00,3.537,true,true,true,false,0.051,-0.027,-0.122,1.053
+gentle,stop 0.5 past centre,Heavy,0.00,4.438,true,true,true,false,0.196,-0.020,-0.122,1.198
+graze,offset 0.40, stop 0.0 past,Heavy,0.00,3.537,false,false,true,false,0.001,0.378,0.038,1.001
+graze,offset 0.40, stop 0.5 past,Heavy,0.00,4.438,false,false,true,false,0.498,0.391,0.039,1.499
+lip_rest,rest 0.38 from centre,Heavy,-1.00,0.000,false,false,false,false,0.370,0.004,0.038,0.000
+lip_rest,rest 0.45 from centre,Heavy,-1.00,0.000,false,false,false,false,0.446,0.002,0.039,0.000
+lip_scan,0.24,Heavy,-1.00,0.000,true,false,false,false,0.149,-0.007,-0.122,0.000
+lip_scan,0.27,Heavy,-1.00,0.000,true,false,false,false,0.152,-0.001,-0.122,0.000
+lip_scan,0.30,Heavy,-1.00,0.000,true,false,false,false,0.154,0.001,-0.122,0.000
+lip_scan,0.33,Heavy,-1.00,0.000,true,false,false,false,0.152,0.006,-0.122,0.000
+lip_scan,0.36,Heavy,-1.00,0.000,false,false,false,false,0.271,0.042,0.034,0.000
+lip_scan,0.39,Heavy,-1.00,0.000,false,false,false,false,0.381,0.004,0.038,0.000
+pass,power 0.3,Heavy,0.30,1.678,false,false,false,false,-0.948,-0.018,0.039,0.254
+pass,power 0.4,Heavy,0.40,2.308,false,false,false,false,-0.744,-0.011,0.039,0.457
+pass,power 0.5,Heavy,0.50,3.041,false,false,true,false,-0.444,-0.010,0.039,0.755
+pass,power 0.6,Heavy,0.60,3.868,true,true,true,false,0.030,-0.029,-0.122,1.232
+pass,power 0.7,Heavy,0.70,4.782,true,true,true,false,0.197,-0.017,-0.122,1.399
+pass,power 0.8,Heavy,0.80,5.778,true,true,true,false,0.192,-0.005,-0.122,1.394
+pass,power 0.9,Heavy,0.90,6.852,true,true,true,false,0.188,-0.038,-0.122,1.391
+pass,power 1.0,Heavy,1.00,8.000,true,true,true,false,0.187,-0.013,-0.122,1.390
+out,north edge, power 0.7,Light,0.70,4.782,false,false,false,true,2.991,-4.733,0.039,1.675
+out,north edge, power 1.0,Light,1.00,8.000,false,false,false,true,2.991,-4.733,0.039,2.545
+out,corner, max,Light,1.00,8.000,false,false,false,true,7.729,4.727,0.039,3.469
+out,off the world, from the apron,Light,0.60,3.868,false,false,false,true,7.727,-0.007,0.039,1.741
+out,north edge, power 0.7,Heavy,0.70,4.782,false,false,false,true,2.991,-4.733,0.039,1.137
+out,north edge, power 1.0,Heavy,1.00,8.000,false,false,false,true,2.991,-4.733,0.039,1.702
+out,corner, max,Heavy,1.00,8.000,false,false,false,true,7.729,4.727,0.039,2.825
+out,off the world, from the apron,Heavy,0.60,3.868,false,false,false,true,7.727,-0.007,0.039,0.418
+out,nearest spot blocked,Light,0.40,2.308,false,false,false,true,0.897,-4.733,0.039,0.400
+out,nearest spot blocked,Heavy,0.40,2.308,false,false,false,true,0.897,-4.733,0.039,0.208
+route,east,Light,0.20,1.163,false,false,false,false,2.626,-1.068,0.039,0.371
+route,east,Light,0.30,1.678,false,false,false,false,2.261,-1.066,0.039,0.735
+route,east,Light,0.40,2.308,false,false,false,false,1.688,-1.039,0.039,1.308
+route,east,Light,0.50,3.041,false,false,false,false,0.878,-1.012,0.039,2.118
+route,east,Light,0.60,3.868,false,false,false,false,-0.228,-1.037,0.039,3.224
+route,east,Light,0.70,4.782,false,false,false,false,-1.153,-1.042,0.039,4.149
+route,east,Light,0.80,5.778,false,false,false,false,-0.220,-1.080,0.039,3.216
+route,east,Light,1.00,8.000,false,false,false,false,0.612,-1.132,0.039,2.388
+route,east,Heavy,0.20,1.163,false,false,false,false,2.866,-1.063,0.039,0.132
+route,east,Heavy,0.30,1.678,false,false,false,false,2.734,-1.065,0.039,0.263
+route,east,Heavy,0.40,2.308,false,false,false,false,2.522,-1.067,0.039,0.475
+route,east,Heavy,0.50,3.041,false,false,false,false,2.213,-1.064,0.039,0.784
+route,east,Heavy,0.60,3.868,false,false,false,false,1.795,-1.054,0.039,1.201
+route,east,Heavy,0.70,4.782,false,false,false,false,1.263,-1.036,0.039,1.733
+route,east,Heavy,0.80,5.778,false,false,false,false,0.617,-1.042,0.039,2.382
+route,east,Heavy,1.00,8.000,false,false,false,false,-1.130,-1.037,0.039,4.125
+route,south,Light,0.20,1.163,false,false,false,false,1.052,2.626,0.039,0.367
+route,south,Light,0.30,1.678,false,false,false,false,1.060,2.271,0.039,0.722
+route,south,Light,0.40,2.308,false,false,false,false,1.067,1.703,0.039,1.290
+route,south,Light,0.50,3.041,false,false,false,false,1.069,0.880,0.039,2.114
+route,south,Light,0.60,3.868,false,false,false,false,1.067,-0.230,0.039,3.224
+route,south,Light,0.70,4.782,false,false,false,false,1.063,-1.157,0.039,4.150
+route,south,Light,0.80,5.778,false,false,false,false,1.056,-0.637,0.039,3.633
+route,south,Light,1.00,8.000,false,false,false,false,1.002,0.606,0.039,2.387
+route,south,Heavy,0.20,1.163,false,false,false,false,1.047,2.860,0.039,0.133
+route,south,Heavy,0.30,1.678,false,false,false,false,1.049,2.732,0.039,0.262
+route,south,Heavy,0.40,2.308,false,false,false,false,1.053,2.524,0.039,0.470
+route,south,Heavy,0.50,3.041,false,false,false,false,1.057,2.219,0.039,0.774
+route,south,Heavy,0.60,3.868,false,false,false,false,1.062,1.805,0.039,1.189
+route,south,Heavy,0.70,4.782,false,false,false,false,1.064,1.269,0.039,1.725
+route,south,Heavy,0.80,5.778,false,false,false,false,1.065,0.604,0.039,2.390
+route,south,Heavy,1.00,8.000,false,false,false,false,1.153,-1.204,0.039,4.200
+route,west,Light,0.20,1.163,false,false,false,false,-2.642,1.029,0.039,0.360
+route,west,Light,0.30,1.678,false,false,false,false,-2.279,1.024,0.039,0.722
+route,west,Light,0.40,2.308,false,false,false,false,-1.697,1.018,0.039,1.303
+route,west,Light,0.50,3.041,false,false,false,false,-0.857,1.025,0.039,2.142
+route,west,Light,0.60,3.868,false,false,false,false,0.233,1.064,0.039,3.231
+route,west,Light,0.70,4.782,false,false,false,false,0.277,0.993,0.039,3.277
+route,west,Light,0.80,5.778,false,false,false,false,0.679,0.942,0.039,3.682
+route,west,Light,1.00,8.000,false,false,false,false,-0.627,1.006,0.039,2.375
+route,west,Heavy,0.20,1.163,false,false,false,false,-2.878,1.035,0.039,0.125
+route,west,Heavy,0.30,1.678,false,false,false,false,-2.749,1.032,0.039,0.253
+route,west,Heavy,0.40,2.308,false,false,false,false,-2.537,1.029,0.039,0.464
+route,west,Heavy,0.50,3.041,false,false,false,false,-2.228,1.025,0.039,0.773
+route,west,Heavy,0.60,3.868,false,false,false,false,-1.807,1.021,0.039,1.194
+route,west,Heavy,0.70,4.782,false,false,false,false,-1.264,1.019,0.039,1.736
+route,west,Heavy,0.80,5.778,false,false,false,false,-0.618,1.032,0.039,2.383
+route,west,Heavy,1.00,8.000,false,false,false,false,1.135,1.047,0.039,4.134
+route,north,Light,0.20,1.163,false,false,false,false,-1.062,-2.660,0.039,0.346
+route,north,Light,0.30,1.678,false,false,false,false,-1.068,-2.307,0.039,0.699
+route,north,Light,0.40,2.308,false,false,false,false,-1.076,-1.734,0.039,1.271
+route,north,Light,0.50,3.041,false,false,false,false,-1.085,-0.903,0.039,2.102
+route,north,Light,0.60,3.868,false,false,false,false,-1.094,0.221,0.039,3.224
+route,north,Light,0.70,4.782,false,false,false,false,-1.107,1.157,0.039,4.160
+route,north,Light,0.80,5.778,false,false,false,false,-1.131,0.665,0.039,3.667
+route,north,Light,1.00,8.000,false,false,false,false,-1.066,-0.612,0.039,2.394
+route,north,Heavy,0.20,1.163,false,false,false,false,-1.058,-2.890,0.039,0.116
+route,north,Heavy,0.30,1.678,false,false,false,false,-1.060,-2.763,0.039,0.243
+route,north,Heavy,0.40,2.308,false,false,false,false,-1.064,-2.557,0.039,0.449
+route,north,Heavy,0.50,3.041,false,false,false,false,-1.067,-2.254,0.039,0.752
+route,north,Heavy,0.60,3.868,false,false,false,false,-1.072,-1.839,0.039,1.167
+route,north,Heavy,0.70,4.782,false,false,false,false,-1.078,-1.300,0.039,1.705
+route,north,Heavy,0.80,5.778,false,false,false,false,-1.083,-0.632,0.039,2.373
+route,north,Heavy,1.00,8.000,false,false,false,false,-0.978,1.155,0.039,4.156
+sweep,summary,all,-1,0,0,0,0,3198,0,0,0,11520

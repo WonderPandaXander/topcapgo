@@ -6,8 +6,11 @@
 script = ExtResource("1_hole")
 radius = 0.45
 pit_depth = 0.16
-segments = 24
-rim_width = 0.07
+lip_bevel = 0.04
+lip_bevel_width = 0.04
+segments = 32
+wall_bounce = 0.3
+rim_width = 0.04
 capture_depth = 0.06
 capture_speed = 0.5
 footprint_tolerance = 0.012

@@ -17,7 +17,11 @@ signal shot_settled(distance: float, peak_speed: float, duration: float)
 @export var height: float = 0.08
 
 @export_group("Settling")
+## Sliding speed (horizontal) below which the cap counts as stopped. Vertical speed is left out: a cap resting on
+## the floor keeps a tiny up/down solver jitter that isn't motion.
 @export var settle_speed: float = 0.05
+## ...as long as it isn't falling (into the hole or off the world) faster than this.
+@export var settle_fall_speed: float = 0.5
 @export var settle_time: float = 0.3
 @export var max_settle_time: float = 8.0
 ## A cap that drops below this height has fallen off the world: the shot ends at once (the yard then puts it back).
@@ -127,7 +131,8 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	var speed := linear_velocity.length()
 	_peak_speed = maxf(_peak_speed, speed)
-	if speed < settle_speed:
+	var sliding := Vector2(linear_velocity.x, linear_velocity.z).length()
+	if sliding < settle_speed and absf(linear_velocity.y) < settle_fall_speed:
 		_slow_time += delta
 	else:
 		_slow_time = 0.0
