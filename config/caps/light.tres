@@ -11,3 +11,4 @@ bounce = 0.15
 linear_damp = 0.3
 angular_damp = 1.0
 color = Color(0.86, 0.16, 0.13, 1)
+insert_color = Color(0.86, 0.7, 0.28, 1)

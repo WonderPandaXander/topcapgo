@@ -10,3 +10,5 @@ extends Resource
 @export var linear_damp: float = 0.3
 @export var angular_damp: float = 1.0
 @export var color: Color = Color(0.85, 0.15, 0.12)
+## Colour of the coin that sits inside the open cap (cosmetic, for later customisation).
+@export var insert_color: Color = Color(0.85, 0.68, 0.25)

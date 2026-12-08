@@ -1,6 +1,8 @@
 class_name CameraController
 extends Camera3D
-## Fixed-angle orthographic camera. Frames the whole yard; follows the cap with a slight zoom during a shot.
+## Orthographic camera. Default framing shows the whole yard at a fixed angle.
+## On a shot it swings in behind the cap (looking along the shot), holds briefly, then pulls out to the
+## full-yard view so you can watch where the cap goes.
 
 @export var cap_path: NodePath
 @export var pitch_deg: float = 50.0
@@ -11,32 +13,50 @@ extends Camera3D
 @export var wall_height: float = 0.6
 ## Extra room around the yard in the default framing (1.0 = tight).
 @export var frame_margin: float = 1.08
-## Ortho size multiplier while following a shot (< 1 zooms in).
-@export var follow_zoom: float = 0.8
-## How quickly the camera eases toward its target (per second, exponential).
-@export var follow_speed: float = 4.0
-## Wait this long after the cap settles before easing back to the full yard.
-@export var return_delay: float = 0.5
+
+@export_group("Shot camera")
+## Camera pitch while behind the cap (lower = more of a chase view).
+@export var behind_pitch_deg: float = 28.0
+## Ortho size while behind the cap (smaller = closer).
+@export var behind_size: float = 3.2
+## How far ahead of the cap (along the shot) the behind view looks.
+@export var behind_lead: float = 0.8
+## Seconds spent swinging in behind the cap.
+@export var behind_in_time: float = 0.25
+## Seconds held behind the cap before pulling out.
+@export var behind_hold_time: float = 0.35
+## How quickly the pull-out eases back to the full view (per second, exponential).
+@export var pull_out_speed: float = 3.0
+
+enum Phase { IDLE, BEHIND, PULL_OUT }
+
+var phase: Phase = Phase.IDLE
 
 var _cap: CapPhysics
-var _following: bool = false
-var _return_timer: float = 0.0
-var _focus: Vector3
+var _phase_time: float = 0.0
 var _default_size: float = 10.0
+var _focus: Vector3
+var _pitch: float
+var _yaw: float
+var _shot_dir: Vector3 = Vector3.FORWARD
+var _from_focus: Vector3
+var _from_pitch: float
+var _from_yaw: float
+var _from_size: float
 
 
 func _ready() -> void:
 	projection = Camera3D.PROJECTION_ORTHOGONAL
 	keep_aspect = Camera3D.KEEP_HEIGHT
-	rotation_degrees = Vector3(-pitch_deg, yaw_deg, 0.0)
 	far = distance * 3.0
 	_cap = get_node_or_null(cap_path) as CapPhysics
 	if _cap != null:
 		_cap.shot_started.connect(_on_shot_started)
-		_cap.shot_settled.connect(_on_shot_settled)
 	get_viewport().size_changed.connect(_update_default_size)
 	_update_default_size()
 	_focus = yard_center
+	_pitch = pitch_deg
+	_yaw = yaw_deg
 	size = _default_size
 	_place()
 
@@ -51,29 +71,47 @@ func _update_default_size() -> void:
 
 
 func _on_shot_started() -> void:
-	_following = true
-
-
-func _on_shot_settled(_distance: float, _peak: float, _duration: float) -> void:
-	_return_timer = return_delay
+	_shot_dir = _cap.last_shot_direction
+	_from_focus = _focus
+	_from_pitch = _pitch
+	_from_yaw = _yaw
+	_from_size = size
+	phase = Phase.BEHIND
+	_phase_time = 0.0
 
 
 func _process(delta: float) -> void:
-	var target_focus := yard_center
-	var target_size := _default_size
-	if _following and _cap != null:
-		if _return_timer > 0.0:
-			_return_timer -= delta
-			if _return_timer <= 0.0:
-				_following = false
-		target_focus = _cap.global_position
-		target_focus.y = yard_center.y
-		target_size = _default_size * follow_zoom
-	var k := 1.0 - exp(-follow_speed * delta)
-	_focus = _focus.lerp(target_focus, k)
-	size = lerpf(size, target_size, k)
+	_phase_time += delta
+	match phase:
+		Phase.BEHIND:
+			# Yaw so the camera looks along the shot direction (camera forward at yaw 0 is -Z).
+			var behind_yaw := rad_to_deg(atan2(-_shot_dir.x, -_shot_dir.z))
+			var target := _cap_focus() + _shot_dir * behind_lead
+			var k := smoothstep(0.0, 1.0, clampf(_phase_time / maxf(behind_in_time, 0.001), 0.0, 1.0))
+			_focus = _from_focus.lerp(target, k)
+			_pitch = lerpf(_from_pitch, behind_pitch_deg, k)
+			_yaw = rad_to_deg(lerp_angle(deg_to_rad(_from_yaw), deg_to_rad(behind_yaw), k))
+			size = lerpf(_from_size, behind_size, k)
+			if _phase_time >= behind_in_time + behind_hold_time:
+				phase = Phase.PULL_OUT
+				_phase_time = 0.0
+		Phase.PULL_OUT, Phase.IDLE:
+			var e := 1.0 - exp(-pull_out_speed * delta)
+			_focus = _focus.lerp(yard_center, e)
+			_pitch = lerpf(_pitch, pitch_deg, e)
+			_yaw = rad_to_deg(lerp_angle(deg_to_rad(_yaw), deg_to_rad(yaw_deg), e))
+			size = lerpf(size, _default_size, e)
+			if phase == Phase.PULL_OUT and absf(size - _default_size) < 0.01 and absf(_pitch - pitch_deg) < 0.05:
+				phase = Phase.IDLE
 	_place()
 
 
+func _cap_focus() -> Vector3:
+	var p := _cap.global_position
+	p.y = yard_center.y
+	return p
+
+
 func _place() -> void:
+	rotation_degrees = Vector3(-_pitch, _yaw, 0.0)
 	global_position = _focus + global_basis.z * distance

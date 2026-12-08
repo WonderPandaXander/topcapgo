@@ -96,6 +96,12 @@ func _physics_process(delta: float) -> void:
 	var all_settled := true
 	for cap in _caps:
 		cap.set_meta("max_spin", maxf(float(cap.get_meta("max_spin", 0.0)), absf(cap.angular_velocity.y)))
+		# Wall rebound: shot speed just before the cap turns back vs. speed just after.
+		var along := cap.linear_velocity.dot(cap.last_shot_direction)
+		if along > 0.0 and not cap.has_meta("rebound_out"):
+			cap.set_meta("rebound_in", along)
+		elif along < 0.0 and cap.has_meta("rebound_in"):
+			cap.set_meta("rebound_out", maxf(float(cap.get_meta("rebound_out", 0.0)), -along))
 		if cap.is_shooting:
 			all_settled = false
 	if all_settled or _time > run_timeout:
@@ -119,6 +125,7 @@ func _report(run_timed_out: bool) -> void:
 			"timeout": cap.last_timed_out or cap.is_shooting,
 			"tunnel": tunnel,
 			"spin": float(cap.get_meta("max_spin", 0.0)),
+			"rebound": float(cap.get_meta("rebound_out", 0.0)) / maxf(float(cap.get_meta("rebound_in", 0.0)), 0.0001),
 		})
 
 	var rows: Array[Dictionary] = []
@@ -131,7 +138,9 @@ func _report(run_timed_out: bool) -> void:
 		var timeouts := 0
 		var tunnels := 0
 		var spin_max := 0.0
+		var rebound_sum := 0.0
 		for s in shots:
+			rebound_sum += float(s["rebound"])
 			spin_max = maxf(spin_max, float(s["spin"]))
 			dists.append(float(s["distance"]))
 			settle_sum += float(s["settle"])
@@ -145,20 +154,23 @@ func _report(run_timed_out: bool) -> void:
 			"mean": mean, "std": _stddev(dists, mean), "mean_settle": settle_sum / maxf(shots.size(), 1),
 			"max_settle": settle_max, "tilt": tilt_max, "timeouts": timeouts, "tunnels": tunnels,
 			"spin": spin_max,
+			"rebound": rebound_sum / maxf(shots.size(), 1),
 			"guide": FlickInput.predict_slide_distance(c["type"], c["impulse"]) * tuning.preview_scale,
 		})
 
 	# Table.
-	var header := "%-6s %-14s %8s %10s %10s %10s %10s %10s %9s %7s %10s %9s" % [
-		"cap", "power", "impulse", "mean_dist", "std_dist", "mean_set", "max_set", "max_tilt", "timeouts", "tunnels", "guide_pred", "max_spin"]
+	var header := "%-6s %-14s %8s %10s %10s %10s %10s %10s %9s %7s %10s %9s %8s" % [
+		"cap", "power", "impulse", "mean_dist", "std_dist", "mean_set", "max_set", "max_tilt", "timeouts", "tunnels", "guide_pred", "max_spin", "rebound"]
 	print("")
 	print(header)
 	print("-".repeat(header.length()))
 	for r in rows:
-		print("%-6s %-14s %8.2f %10.3f %10.4f %10.2f %10.2f %10.3f %9d %7d %10.3f %9.2f" % [
+		print("%-6s %-14s %8.2f %10.3f %10.4f %10.2f %10.2f %10.3f %9d %7d %10.3f %9.2f %8s" % [
 			r["cap"], r["power"], r["impulse"], r["mean"], r["std"], r["mean_settle"], r["max_settle"],
-			r["tilt"], r["timeouts"], r["tunnels"], r["guide"], r["spin"]])
-	print("(guide_pred = dotted-guide estimate in units; max_spin = peak |spin| rad/s, info only, not a check)")
+			r["tilt"], r["timeouts"], r["tunnels"], r["guide"], r["spin"],
+			("%.3f" % r["rebound"]) if r["into_wall"] else "-"])
+	print("(guide_pred = dotted-guide estimate in units; max_spin = peak |spin| rad/s;")
+	print(" rebound = wall shots only, speed back off the wall / speed into it. Info only, not checks)")
 
 	_write_csv(rows)
 

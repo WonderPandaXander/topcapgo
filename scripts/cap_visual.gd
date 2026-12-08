@@ -1,103 +1,149 @@
 class_name CapVisual
 extends MeshInstance3D
-## Crown cap mesh built in code: coloured top, crimped (zig-zag) metallic skirt, dark underside.
+## Crown cap mesh built in code, lying **open side up** like a little cup: painted crimped skirt on the
+## outside, a liner on the inside floor, and a coin sitting in it (the coin is what players will customise).
+## Godot front faces are clockwise.
 
 @export var crimp_count: int = 21
 @export var crimp_depth: float = 0.1  ## fraction of radius
-@export var skirt_flare: float = 0.06  ## fraction of radius the skirt flares out at the bottom
-@export var top_inset: float = 0.86  ## fraction of radius where the flat top ends
+@export var skirt_flare: float = 0.06  ## fraction of radius the skirt flares out at the open rim
+@export var plate_inset: float = 0.86  ## fraction of radius where the flat plate (now the bottom) ends
+@export var wall_thickness: float = 0.06  ## fraction of radius
+@export var plate_thickness: float = 0.2  ## fraction of height; the inside floor sits this far above the bottom
+@export var coin_radius: float = 0.62  ## fraction of radius
+@export var coin_thickness: float = 0.12  ## fraction of height
 
-var _top_mat: StandardMaterial3D
-var _skirt_mat: StandardMaterial3D
+var _paint_mat: StandardMaterial3D
 var _inner_mat: StandardMaterial3D
+var _liner_mat: StandardMaterial3D
+var _coin_mat: StandardMaterial3D
 
 
 func build(radius: float, height: float) -> void:
-	_top_mat = StandardMaterial3D.new()
-	_top_mat.metallic = 0.35
-	_top_mat.roughness = 0.35
-	_skirt_mat = StandardMaterial3D.new()
-	_skirt_mat.metallic = 0.85
-	_skirt_mat.roughness = 0.3
+	_paint_mat = StandardMaterial3D.new()
+	_paint_mat.metallic = 0.75
+	_paint_mat.roughness = 0.3
 	_inner_mat = StandardMaterial3D.new()
-	_inner_mat.albedo_color = Color(0.55, 0.55, 0.58)
+	_inner_mat.albedo_color = Color(0.72, 0.72, 0.75)
 	_inner_mat.metallic = 0.9
-	_inner_mat.roughness = 0.45
-	_inner_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_inner_mat.roughness = 0.35
+	_liner_mat = StandardMaterial3D.new()
+	_liner_mat.albedo_color = Color(0.82, 0.8, 0.74)
+	_liner_mat.roughness = 0.8
+	_coin_mat = StandardMaterial3D.new()
+	_coin_mat.metallic = 0.95
+	_coin_mat.roughness = 0.25
 
-	var top_y := height * 0.5
 	var bottom_y := -height * 0.5
-	var shoulder_y := top_y - height * 0.2
-	var mesh := ArrayMesh.new()
+	var top_y := height * 0.5
+	var shoulder_y := bottom_y + height * 0.2
+	var floor_y := bottom_y + height * plate_thickness
 	var segs := crimp_count * 2
+	var mesh := ArrayMesh.new()
 
-	# Flat top disc (colour).
+	# Surface 0, paint: outer plate (bottom, facing down), shoulder and crimped skirt flaring up to the rim, rim top.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r_top := radius * top_inset
+	var r_plate := radius * plate_inset
 	for i in segs:
-		var a0 := TAU * float(i) / float(segs)
-		var a1 := TAU * float(i + 1) / float(segs)
-		st.set_normal(Vector3.UP)
-		st.add_vertex(Vector3(0.0, top_y, 0.0))
-		st.add_vertex(Vector3(cos(a0) * r_top, top_y, sin(a0) * r_top))
-		st.add_vertex(Vector3(cos(a1) * r_top, top_y, sin(a1) * r_top))
-	st.commit(mesh)
-
-	# Shoulder + crimped skirt (metallic, flat-shaded so the crimps catch light).
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in segs:
-		var a0 := TAU * float(i) / float(segs)
-		var a1 := TAU * float(i + 1) / float(segs)
-		var r0 := radius * (1.0 if i % 2 == 0 else 1.0 - crimp_depth)
-		var r1 := radius * (1.0 if (i + 1) % 2 == 0 else 1.0 - crimp_depth)
-		var rb0 := r0 * (1.0 + skirt_flare)
-		var rb1 := r1 * (1.0 + skirt_flare)
-		var t0 := Vector3(cos(a0) * r_top, top_y, sin(a0) * r_top)
-		var t1 := Vector3(cos(a1) * r_top, top_y, sin(a1) * r_top)
-		var s0 := Vector3(cos(a0) * r0, shoulder_y, sin(a0) * r0)
-		var s1 := Vector3(cos(a1) * r1, shoulder_y, sin(a1) * r1)
-		var b0 := Vector3(cos(a0) * rb0, bottom_y, sin(a0) * rb0)
-		var b1 := Vector3(cos(a1) * rb1, bottom_y, sin(a1) * rb1)
+		var a0 := _angle(i, segs)
+		var a1 := _angle(i + 1, segs)
+		var r0 := _crimp(radius, i)
+		var r1 := _crimp(radius, i + 1)
+		var p0 := _ring(a0, r_plate, bottom_y)
+		var p1 := _ring(a1, r_plate, bottom_y)
+		var s0 := _ring(a0, r0, shoulder_y)
+		var s1 := _ring(a1, r1, shoulder_y)
+		var t0 := _ring(a0, r0 * (1.0 + skirt_flare), top_y)
+		var t1 := _ring(a1, r1 * (1.0 + skirt_flare), top_y)
+		var in0 := _ring(a0, r0 * (1.0 + skirt_flare) - radius * wall_thickness, top_y)
+		var in1 := _ring(a1, r1 * (1.0 + skirt_flare) - radius * wall_thickness, top_y)
+		# Plate underside (faces down).
+		_tri(st, Vector3(0.0, bottom_y, 0.0), p1, p0)
+		# Outer walls (seen from outside): upper pair first.
+		_quad(st, s1, s0, p0, p1)
 		_quad(st, t1, t0, s0, s1)
-		_quad(st, s1, s0, b0, b1)
+		# Rim (faces up): inner -> outer ring.
+		_tri(st, in0, t0, t1)
+		_tri(st, in0, t1, in1)
 	st.generate_normals()
 	st.commit(mesh)
 
-	# Underside / inside (seen when the cap is hit hard or from low angles).
+	# Surface 1, bare metal inside wall (seen from the centre).
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var inner_y := bottom_y + height * 0.15
-	var r_in := radius * (1.0 - crimp_depth)
 	for i in segs:
-		var a0 := TAU * float(i) / float(segs)
-		var a1 := TAU * float(i + 1) / float(segs)
-		st.set_normal(Vector3.DOWN)
-		st.add_vertex(Vector3(0.0, inner_y, 0.0))
-		st.add_vertex(Vector3(cos(a1) * r_in, inner_y, sin(a1) * r_in))
-		st.add_vertex(Vector3(cos(a0) * r_in, inner_y, sin(a0) * r_in))
+		var a0 := _angle(i, segs)
+		var a1 := _angle(i + 1, segs)
+		var w := radius * wall_thickness
+		var u0 := _ring(a0, _crimp(radius, i) * (1.0 + skirt_flare) - w, top_y)
+		var u1 := _ring(a1, _crimp(radius, i + 1) * (1.0 + skirt_flare) - w, top_y)
+		var l0 := _ring(a0, _crimp(radius, i) - w, floor_y)
+		var l1 := _ring(a1, _crimp(radius, i + 1) - w, floor_y)
+		_quad(st, u0, u1, l1, l0)
+	st.generate_normals()
 	st.commit(mesh)
 
-	mesh.surface_set_material(0, _top_mat)
-	mesh.surface_set_material(1, _skirt_mat)
-	mesh.surface_set_material(2, _inner_mat)
+	# Surface 2, liner on the inside floor (faces up).
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in segs:
+		var a0 := _angle(i, segs)
+		var a1 := _angle(i + 1, segs)
+		var w := radius * wall_thickness
+		st.set_normal(Vector3.UP)
+		_tri(st, Vector3(0.0, floor_y, 0.0), _ring(a0, _crimp(radius, i) - w, floor_y), _ring(a1, _crimp(radius, i + 1) - w, floor_y))
+	st.commit(mesh)
+
+	# Surface 3, the coin: a short disc lying on the liner.
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cr := radius * coin_radius
+	var c_bot := floor_y + 0.001
+	var c_top := floor_y + height * coin_thickness
+	var coin_segs := 32
+	for i in coin_segs:
+		var a0 := _angle(i, coin_segs)
+		var a1 := _angle(i + 1, coin_segs)
+		_tri(st, Vector3(0.0, c_top, 0.0), _ring(a0, cr, c_top), _ring(a1, cr, c_top))
+		_quad(st, _ring(a1, cr, c_top), _ring(a0, cr, c_top), _ring(a0, cr, c_bot), _ring(a1, cr, c_bot))
+	st.generate_normals()
+	st.commit(mesh)
+
+	mesh.surface_set_material(0, _paint_mat)
+	mesh.surface_set_material(1, _inner_mat)
+	mesh.surface_set_material(2, _liner_mat)
+	mesh.surface_set_material(3, _coin_mat)
 	self.mesh = mesh
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-func set_color(color: Color) -> void:
-	if _top_mat == null:
+func set_colors(paint: Color, coin: Color) -> void:
+	if _paint_mat == null:
 		return
-	_top_mat.albedo_color = color
-	_skirt_mat.albedo_color = color.lerp(Color(0.8, 0.8, 0.82), 0.35)
+	_paint_mat.albedo_color = paint
+	_coin_mat.albedo_color = coin
 
 
-# Quad from four corners listed clockwise when seen from the front (Godot's front-face winding).
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+func _angle(i: int, segs: int) -> float:
+	return TAU * float(i) / float(segs)
+
+
+func _crimp(radius: float, i: int) -> float:
+	return radius * (1.0 if i % 2 == 0 else 1.0 - crimp_depth)
+
+
+func _ring(a: float, r: float, y: float) -> Vector3:
+	return Vector3(cos(a) * r, y, sin(a) * r)
+
+
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	st.add_vertex(a)
 	st.add_vertex(b)
 	st.add_vertex(c)
-	st.add_vertex(a)
-	st.add_vertex(c)
-	st.add_vertex(d)
+
+
+# Quad from four corners listed clockwise when seen from the front.
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	_tri(st, a, b, c)
+	_tri(st, a, c, d)

@@ -26,6 +26,8 @@ signal shot_settled(distance: float, peak_speed: float, duration: float)
 
 var is_shooting: bool = false
 var last_impulse: float = 0.0
+## Horizontal direction of the most recent shot (unit vector).
+var last_shot_direction: Vector3 = Vector3.RIGHT
 var last_distance: float = 0.0
 var last_peak_speed: float = 0.0
 var last_duration: float = 0.0
@@ -70,7 +72,7 @@ func apply_cap_type() -> void:
 	linear_damp = cap_type.linear_damp
 	angular_damp = cap_type.angular_damp
 	if build_visual and _visual != null:
-		_visual.set_color(cap_type.color)
+		_visual.set_colors(cap_type.color, cap_type.insert_color)
 
 
 func is_settled() -> bool:
@@ -92,6 +94,8 @@ func shoot(impulse: Vector3) -> bool:
 	_peak_speed = 0.0
 	max_tilt_deg = 0.0
 	last_impulse = flat.length()
+	if last_impulse > 0.0:
+		last_shot_direction = flat / last_impulse
 	is_shooting = true
 	sleeping = false
 	apply_central_impulse(flat)
