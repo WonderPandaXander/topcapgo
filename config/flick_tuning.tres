@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FlickTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/flick_tuning.gd" id="1_flick"]
+
+[resource]
+script = ExtResource("1_flick")
+hit_radius_px = 90.0
+min_drag = 0.25
+max_drag = 2.5
+min_impulse = 0.6
+max_impulse = 8.0
+ease_exponent = 1.6
+arrow_min_length = 0.4
+arrow_max_length = 1.6
+arrow_width = 0.12
+preview_dot_spacing = 0.3
+preview_max_dots = 48
+preview_scale = 1.0
+debug_spawn = Vector3(-5.5, 0, 2.5)
+debug_direction = Vector3(1, 0, 0)
+debug_impulse = 4.0

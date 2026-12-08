@@ -1,0 +1,59 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+
+[node name="Hud" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Margin" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Layout" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Readout" type="Label" parent="Margin/Layout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+text = "..."
+
+[node name="Buttons" type="VBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Reset" type="Button" parent="Margin/Layout/Buttons"]
+layout_mode = 2
+text = "Reset"
+
+[node name="ToggleType" type="Button" parent="Margin/Layout/Buttons"]
+layout_mode = 2
+text = "Cap: Light"
+
+[node name="DebugShot" type="Button" parent="Margin/Layout/Buttons"]
+layout_mode = 2
+text = "Debug shot"
+
+[node name="PowerBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="PowerLabel" type="Label" parent="Margin/PowerBox"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "Power 0%"
+
+[node name="PowerBar" type="ProgressBar" parent="Margin/PowerBox"]
+custom_minimum_size = Vector2(420, 28)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
