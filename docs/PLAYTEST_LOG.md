@@ -108,9 +108,84 @@ INPUT SMOKE PASS
 ```
 A windowed run (`-- --screenshot`) saved `tests/results/m1_aiming.png` and `tests/results/m1_after_debug_shot.png`.
 
+## M1 — round 2 after the creator's first play (on the Mac), 2026-12-08
+
+Creator feedback: light cap ~20% faster; caps were upside down (open side should face up so coins can go inside);
+camera should come behind the cap on a shot, then go to full view; walls should bounce back 5-10% more.
+
+Changes:
+- **Light cap faster:** mass 1.0 -> 0.833, so the same flick launches it 20% faster. Side effect: it also slides
+  further (max shot 8.1 -> 10.9 units, still short of the far wall).
+- **Caps open side up:** the crown cap is now a cup: crimped painted skirt outside, bare metal inside, a liner on
+  the inside floor and a coin sitting on it. Coin colour is `insert_color` on each cap type. Collider unchanged.
+- **Shot camera:** on release the camera swings in behind the cap looking along the shot (0.25 s), holds 0.35 s,
+  then eases out to the full-yard view while the cap travels. All timings and angles are exported on the Camera node.
+- **Wall bounce:** wall `bounce` 0.30 -> 0.33. Measured rebound (speed off the wall / speed into it, new harness
+  column): light 0.453 -> 0.483 (+6.6%), heavy 0.354 -> 0.384 (+8.5%).
+
+Headless import: exit 0, 0 lines with "error" or "warning".
+
+### Shot harness, Godot Physics: PASS, exit 0
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TOPCAPGO M1 shot harness | Godot 4.7.2-stable (official) | physics engine: GodotPhysics3D | 120 Hz
+Firing 240 shots (8 cases x 30)...
+cap    power           impulse  mean_dist   std_dist   mean_set    max_set   max_tilt  timeouts tunnels guide_pred  max_spin  rebound
+-------------------------------------------------------------------------------------------------------------------------------------
+Light  low                0.96      0.246     0.0002       0.76       0.76      0.000         0       0      0.241      0.66        -
+Light  mid                3.04      2.142     0.0001       1.64       1.64      0.000         0       0      2.096      1.71        -
+Light  max                8.00     10.919     0.0001       3.00       3.00      0.000         0       0     10.811      4.86        -
+Light  max_into_wall      8.00      0.253     0.0001       1.98       1.98      0.000         0       0     10.811      1.79    0.483
+Heavy  low                0.96      0.084     0.0002       0.54       0.54      0.000         0       0      0.084      0.43        -
+Heavy  mid                3.04      0.773     0.0002       1.00       1.00      0.000         0       0      0.760      1.10        -
+Heavy  max                8.00      4.160     0.0001       1.77       1.77      0.000         0       0      4.109      3.64        -
+Heavy  max_into_wall      8.00      2.346     0.0003       1.25       1.25      0.000         0       0      4.109      3.23    0.384
+(guide_pred = dotted-guide estimate in units; max_spin = peak |spin| rad/s;
+ rebound = wall shots only, speed back off the wall / speed into it. Info only, not checks)
+Saved tests/results/m1_harness.csv
+[PASS] 1. every shot settles before max_settle_time (timeouts: 0)
+[PASS] 2. max_tilt_deg < 2.0 (worst: 0.000)
+[PASS] 3. stddev_distance < 3% of mean
+[PASS] 4. no shot ends up past a wall (tunnels: 0)
+[PASS] 5. light vs heavy differ >= 15% at equal impulse: low=65.8% mid=63.9% max=61.9%
+HARNESS PASS
+```
+
+### Input smoke test: PASS, exit 0
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Input smoke test | viewport (1280.0, 1280.0) | physics GodotPhysics3D
+[PASS] aiming starts when touching near the cap
+[PASS] pull-back gives a valid power (0.56)
+[PASS] aim points away from the pull (dir (1.0, 0.0, 0.000473))
+[PASS] release fires the shot
+[PASS] input locked while the cap moves
+[PASS] shot camera leaves the default view on a shot
+[PASS] cap travelled +X (moved (2.716892, -0.002345, 0.011859), distance 2.71)
+[PASS] drag inside dead zone does not shoot
+[PASS] touch far from cap is ignored
+[PASS] toggle swaps cap type (Light -> Heavy)
+[PASS] swap keeps position
+[PASS] swap applies mass
+[PASS] reset returns cap to spawn
+[PASS] debug shot fires (1)
+[PASS] debug shot fires (2)
+[PASS] debug shot repeats (1.260 vs 1.260)
+HUD readout:
+Cap: Heavy (ready)
+Last impulse: 4.00
+Last distance: 1.26 u (13 cm)
+Peak speed: 3.15 u/s
+Settle time: 1.18 s
+FPS: 145
+INPUT SMOKE PASS
+```
+Windowed run saved `tests/results/m1_aiming.png`, `m1_shot_camera_behind.png` and `m1_after_debug_shot.png`.
+Still not run on an iPhone.
+
 ## M1 — iPhone feel notes (creator)
 
-Not yet tested on device. Fill this in after playing on the iPhone:
+Played on the Mac first (round 2 above). Not yet tested on device. Fill this in after playing on the iPhone:
 
 - Device / iOS version:
 - Flick power range (too weak / right / too strong):

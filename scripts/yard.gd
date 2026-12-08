@@ -11,7 +11,7 @@ extends Node3D
 @export_group("Walls")
 @export var perimeter_height: float = 0.35
 @export var wall_thickness: float = 0.3
-@export var wall_bounce: float = 0.3
+@export var wall_bounce: float = 0.33
 @export var wall_friction: float = 0.4
 ## Interior wall: centre (on the floor) and size.
 @export var inner_wall_center: Vector3 = Vector3(2.0, 0.0, -1.5)

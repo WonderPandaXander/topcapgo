@@ -46,10 +46,15 @@ func _run() -> void:
 	_touch(pull_to, false)
 	await _ticks(2)
 	_expect(_cap.is_shooting, "release fires the shot")
+	if shots:
+		await _ticks(40)
+		await _screenshot("m1_shot_camera_behind.png")
 	# Input is locked while moving.
 	_touch(_camera.unproject_position(_cap.global_position), true)
 	await _ticks(1)
 	_expect(not _flick.aiming, "input locked while the cap moves")
+	var cam := _camera as CameraController
+	_expect(cam.phase != CameraController.Phase.IDLE, "shot camera leaves the default view on a shot")
 	_touch(_camera.unproject_position(_cap.global_position), false)
 	await _until_settled()
 	var moved := _cap.global_position - start
