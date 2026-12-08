@@ -48,8 +48,10 @@ func _ready() -> void:
 	axis_lock_angular_x = true
 	axis_lock_angular_z = true
 	continuous_cd = true
-	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	# Combine: the cap's own damping plus any surface zone it is on (rough concrete, sand).
+	# The project's default damping is 0, so on plain floor this is exactly the cap's value.
+	linear_damp_mode = RigidBody3D.DAMP_MODE_COMBINE
+	angular_damp_mode = RigidBody3D.DAMP_MODE_COMBINE
 	var shape := CylinderShape3D.new()
 	shape.radius = radius
 	shape.height = height
