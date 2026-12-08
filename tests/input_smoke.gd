@@ -32,16 +32,36 @@ func _run() -> void:
 	var cam := _camera as CameraController
 	_expect(cam.phase == CameraController.Phase.OVERHEAD, "game starts in the bird's-eye view")
 
-	# 1. Tap the cap: camera glides behind it. Then pull back (towards -X) and release: cap travels +X.
+	# 1. Tap the cap: camera glides behind it. Swing the aim by dragging away from the cap,
+	#    then pull back on the cap along the line and release: cap travels along the aim.
 	var start := _cap.global_position
 	await _tap_cap()
 	_expect(cam.phase == CameraController.Phase.AIM, "tapping the cap moves the camera behind it")
 	await _ticks(60)
 	_expect(cam.is_aim_view_ready(), "aim view arrives")
 	_expect(not _flick.aiming, "the tap itself does not start aiming")
+	var to_center := (cam.aim_look_target - start).slide(Vector3.UP).normalized()
+	_expect(cam.get_heading().dot(to_center) > 0.99, "aim view faces the middle of the yard first")
+	_expect(_flick._dots.multimesh.visible_instance_count > 0, "aim line is shown before pulling")
+	var h0 := cam.get_heading()
+	var side := _camera.unproject_position(start) + Vector2(-250, -150)
+	_touch(side, true)
+	await _ticks(1)
+	for i in 10:
+		_drag(side + Vector2(10.0 * (i + 1), 0))
+		await _ticks(1)
+	_touch(side + Vector2(100, 0), false)
+	var turned := rad_to_deg(h0.signed_angle_to(cam.get_heading(), Vector3.UP))
+	_expect(absf(absf(turned) - 25.0) < 0.5, "dragging 100 px sideways swings the aim 25 degrees (%.1f)" % turned)
+	_expect(cam.phase == CameraController.Phase.AIM, "swinging the aim stays in the aim view")
+	await _ticks(60)
+	_expect(cam.is_aim_view_ready(), "camera settles behind the new aim line")
+	if shots:
+		await _screenshot("m1_aim_line.png")
+	var heading := cam.get_heading()
 	var cam_before := _camera.global_transform
 	var cap_screen := _camera.unproject_position(start)
-	var pull_to := _camera.unproject_position(start + Vector3(-1.5, 0.0, 0.0))
+	var pull_to := _camera.unproject_position(start - heading * 1.5 + heading.cross(Vector3.UP) * 0.3)
 	_touch(cap_screen + Vector2(10, 5), true)
 	await _ticks(2)
 	for i in 10:
@@ -49,7 +69,7 @@ func _run() -> void:
 		await _ticks(1)
 	_expect(_flick.aiming, "aiming starts when pressing the cap in the aim view")
 	_expect(_flick.aim_valid and _flick.aim_power > 0.3, "pull-back gives a valid power (%.2f)" % _flick.aim_power)
-	_expect(_flick.aim_direction.x > 0.95, "aim points away from the pull (dir %s)" % _flick.aim_direction)
+	_expect(_flick.aim_direction.dot(heading) > 0.999, "shot direction follows the aim line, not the finger's sideways wobble")
 	_expect(_camera.global_transform.is_equal_approx(cam_before), "camera stays still while aiming")
 	if shots:
 		await _screenshot("m1_aim_view.png")
@@ -75,7 +95,8 @@ func _run() -> void:
 	await _until_settled()
 	_expect(cam.phase == CameraController.Phase.OVERHEAD, "camera returns to the bird's-eye view after the shot")
 	var moved := _cap.global_position - start
-	_expect(moved.x > 0.5 and absf(moved.z) < 0.2 * moved.x, "cap travelled +X (moved %s, distance %.2f)" % [moved, _cap.last_distance])
+	moved.y = 0.0
+	_expect(moved.length() > 0.5 and moved.normalized().dot(heading) > 0.97, "cap travelled along the aim line (moved %s, distance %.2f)" % [moved, _cap.last_distance])
 
 	# 2. In the aim view, a short drag is a dead zone (no shot); tapping away goes back to bird's-eye.
 	await _tap_cap()

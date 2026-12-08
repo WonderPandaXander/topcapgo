@@ -22,8 +22,9 @@ but this scale keeps the physics stable and the cap readable). Gravity is Godot'
 1. Open Godot, Import, pick this folder's `project.godot`.
 2. Press Play (F5). `scenes/main.tscn` is the main scene.
 3. The mouse acts as a finger (`emulate_touch_from_mouse` is on). The game starts in a bird's-eye view.
-   **Tap the cap** and the camera glides in behind it (tap anywhere else to go back). Then press the cap, drag **away**
-   from where you want it to go, and release. Short drags (under `min_drag`) cancel. The camera follows the shot,
+   **Tap the cap** and the camera glides in behind it. Like aiming in pool, **drag anywhere away from the cap** to swing
+   the aim round it (the camera and a dotted line follow); a plain tap away goes back to bird's-eye. Then press the cap,
+   pull straight **back** to set power, and release. Short drags (under `min_drag`) cancel. The camera follows the shot,
    stops when the cap stops, then returns to bird's-eye.
 4. Buttons: **Reset** puts the cap back at the start, **Cap: Light/Heavy** swaps the type in place (only when the cap is still),
    **Debug shot** fires the same fixed shot every time from `debug_spawn`, **Camera: Moving/Still** turns the camera
@@ -50,7 +51,7 @@ Everything you'd tweak by feel lives in resources or exported variables, editabl
 | What | Where |
 |------|-------|
 | Light / heavy caps: mass, friction, bounce, linear & angular damping, colour, coin colour (`insert_color`) | `config/caps/light.tres`, `config/caps/heavy.tres` |
-| Flick: hit radius, min/max drag, min/max impulse, power curve, arrow & guide look, debug shot | `config/flick_tuning.tres` |
+| Flick: hit radius, aim swing speed, aim line length, min/max drag, min/max impulse, power curve, arrow & guide look, debug shot | `config/flick_tuning.tres` |
 | Cap size, settle speed/time, max settle time | exported on `scenes/actors/bottle_cap.tscn` (`scripts/cap_physics.gd`) |
 | Camera pitch, framing margin, bird's-eye, tap-to-aim view (`aim_look_target`, pitch, zoom, glide time), shot follow, hold and return speed | exported on the Camera node in `scenes/main.tscn` (`scripts/camera_controller.gd`) |
 | Yard size, wall sizes, floor/wall friction and bounce, concrete look | exported on `scenes/yard.tscn` (`scripts/yard.gd`) |

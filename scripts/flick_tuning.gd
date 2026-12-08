@@ -10,6 +10,14 @@ extends Resource
 ## Drags longer than this are clamped.
 @export var max_drag: float = 2.5
 
+@export_group("Pool-style aim view")
+## Degrees the aim swings per pixel of sideways drag (drag anywhere away from the cap).
+@export var aim_rotate_deg_per_px: float = 0.25
+## A touch away from the cap that moves less than this (px) counts as a tap: back to bird's-eye.
+@export var tap_max_move_px: float = 12.0
+## Longest the always-on aim line is drawn (world units) when nothing is in the way.
+@export var aim_line_max_length: float = 12.0
+
 @export_group("Power")
 @export var min_impulse: float = 0.6
 @export var max_impulse: float = 8.0

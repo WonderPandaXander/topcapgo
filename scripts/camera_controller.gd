@@ -2,7 +2,8 @@ class_name CameraController
 extends Camera3D
 ## Orthographic camera with a simple, readable flow:
 ##   OVERHEAD    bird's-eye view of the whole yard (game start and between shots)
-##   AIM         tap your cap: glide in behind it, facing from the cap towards aim_look_target
+##   AIM         tap your cap: glide in behind it, facing from the cap towards aim_look_target; then the
+##               view orbits round the cap as the aim swings (pool-style), always looking down the shot line
 ##   FOLLOW      after release: follow behind the cap, keeping the player's heading
 ##   HOLD        cap stopped: stay on it briefly
 ##   RETURN      ease back to OVERHEAD
@@ -26,11 +27,13 @@ signal view_changed(phase: int)
 @export_group("Aim view (behind the cap)")
 ## Where the aim view faces from the cap (yard centre for M1; the hole from M2).
 @export var aim_look_target: Vector3 = Vector3.ZERO
-@export var aim_pitch_deg: float = 30.0
-## Ortho size while aiming (smaller = closer).
-@export var aim_size: float = 4.5
-## How far ahead of the cap the aim view is centred (keeps room below the cap to pull back).
-@export var aim_lead: float = 1.0
+@export var aim_pitch_deg: float = 38.0
+## Ortho size while aiming (smaller = closer). Big enough to see what's ahead of the cap.
+@export var aim_size: float = 8.0
+## How far ahead of the cap the aim view is centred (shows the targets, keeps room below the cap to pull back).
+@export var aim_lead: float = 3.5
+## How quickly the view swings round when the aim turns (per second, exponential).
+@export var aim_turn_speed: float = 18.0
 ## Seconds to glide from overhead into the aim view.
 @export var aim_in_time: float = 0.35
 
@@ -101,8 +104,20 @@ func exit_aim_view() -> void:
 		_set_phase(Phase.RETURN)
 
 
+## Current aim heading (unit vector on the ground).
+func get_heading() -> Vector3:
+	return _heading
+
+
+## Swing the aim round the cap. Positive radians turn the aim to the right on screen.
+func rotate_heading(radians: float) -> void:
+	_heading = _heading.rotated(Vector3.UP, -radians).normalized()
+
+
+## True once the camera has arrived behind the cap and finished swinging, so it won't move under a finger.
 func is_aim_view_ready() -> bool:
-	return phase == Phase.AIM and _phase_time >= aim_in_time
+	return phase == Phase.AIM and _phase_time >= aim_in_time \
+			and absf(angle_difference(deg_to_rad(_yaw), deg_to_rad(_heading_yaw()))) < 0.01
 
 
 func set_motion_enabled(enabled: bool) -> void:
@@ -149,7 +164,20 @@ func _process(delta: float) -> void:
 	_phase_time += delta
 	match phase:
 		Phase.AIM:
-			_blend_to(_cap_focus() + _heading * aim_lead, aim_pitch_deg, _heading_yaw(), aim_size, aim_in_time)
+			if _phase_time < aim_in_time:
+				_blend_to(_cap_focus() + _heading * aim_lead, aim_pitch_deg, _heading_yaw(), aim_size, aim_in_time)
+			else:
+				# Orbit round the cap with the aim.
+				var e := 1.0 - exp(-aim_turn_speed * delta)
+				var target_yaw := _heading_yaw()
+				if absf(angle_difference(deg_to_rad(_yaw), deg_to_rad(target_yaw))) < 0.01:
+					_yaw = target_yaw  # Snap the last bit so the view is perfectly still while pulling.
+				else:
+					_yaw = rad_to_deg(lerp_angle(deg_to_rad(_yaw), deg_to_rad(target_yaw), e))
+				var behind := Basis.from_euler(Vector3(0.0, deg_to_rad(_yaw), 0.0))
+				_focus = _cap_focus() - behind.z * aim_lead
+				_pitch = aim_pitch_deg
+				size = aim_size
 		Phase.FOLLOW:
 			var target := _cap_focus() + _heading * follow_lead
 			if _phase_time < follow_in_time:
