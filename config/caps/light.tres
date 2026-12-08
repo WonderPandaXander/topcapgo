@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_cap")
 display_name = "Light"
-mass = 1.0
+mass = 0.833
 friction = 0.25
 bounce = 0.15
 linear_damp = 0.3
