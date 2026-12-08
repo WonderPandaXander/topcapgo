@@ -1,0 +1,9 @@
+cap,power,mean_distance,stddev_distance,mean_settle_s,max_settle_s,max_tilt_deg,timeouts,tunnels
+Light,low,0.1721,0.00002,0.683,0.683,0.0000,0,0
+Light,mid,1.5443,0.00020,1.442,1.442,0.0000,0,0
+Light,max,8.1181,0.00004,2.683,2.683,0.0000,0,0
+Light,max_into_wall,1.2193,0.00003,1.767,1.767,0.0000,0,0
+Heavy,low,0.0843,0.00018,0.542,0.542,0.0000,0,0
+Heavy,mid,0.7731,0.00017,1.000,1.000,0.0000,0,0
+Heavy,max,4.1596,0.00005,1.767,1.767,0.0000,0,0
+Heavy,max_into_wall,2.3849,0.00019,1.225,1.225,0.0000,0,0

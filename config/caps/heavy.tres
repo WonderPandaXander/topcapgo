@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1_cap")
 display_name = "Heavy"
-mass = 1.4
-friction = 0.4
+mass = 1.25
+friction = 0.32
 bounce = 0.05
-linear_damp = 0.6
+linear_damp = 0.45
 angular_damp = 2.0
 color = Color(0.13, 0.32, 0.78, 1)
