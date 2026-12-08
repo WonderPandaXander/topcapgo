@@ -34,6 +34,8 @@ common/physics_ticks_per_second=120
 
 [rendering]
 
+textures/vram_compression/import_etc2_astc=true
+
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
 lights_and_shadows/directional_shadow/size=2048
