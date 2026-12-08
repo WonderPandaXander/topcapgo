@@ -163,6 +163,12 @@ func _run() -> void:
 	_expect(Vector2(_cap.global_position.x, _cap.global_position.z).distance_to(Vector2(s2.x, s2.z)) < 0.01, "Start button moves the cap to start 2")
 	var to_hole := (yard.hole.global_position - _cap.global_position).slide(Vector3.UP).normalized()
 	_expect(cam.get_heading().dot(to_hole) > 0.999, "camera faces the hole from the new start")
+	if shots:
+		cam.zoom = 1.0
+		await _until_view_settled()
+		await _screenshot("m2_alley_overview.png")
+		cam.zoom = cam.start_zoom
+		await _until_view_settled()
 
 	# 12. M2: a gentle shot into the hole from inside the court ends the run: banner, meter locked.
 	_hud.reset_pressed.emit()
@@ -177,10 +183,17 @@ func _run() -> void:
 	_expect(_hud.banner_text().begins_with("IN THE HOLE"), "hole banner shows (%s)" % _hud.banner_text())
 	_expect(not meter.enabled, "power meter is locked once the cap is in the hole")
 	_expect(_hud.readout_text.contains("Run: 1 shot"), "readout counts the shots this run")
+	if shots:
+		cam.zoom = 0.15
+		await _until_view_settled()
+		await _screenshot("m2_in_hole.png")
+		cam.zoom = cam.start_zoom
 
 	# 13. M2: a shot off the edge is placed back at the edge once it settles, and still counts.
 	_hud.reset_pressed.emit()
 	await _ticks(2)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	_expect(meter.enabled and not bool(_main.get("in_hole")), "Reset starts a new run and unlocks the meter")
 	_cap.reset_to(yard.to_global(Vector3(3.0, 0.0, -4.0)))
 	await _ticks(5)

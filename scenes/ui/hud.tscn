@@ -60,7 +60,7 @@ text = "Debug shot"
 visible = false
 layout_mode = 2
 size_flags_horizontal = 4
-size_flags_vertical = 0
+size_flags_vertical = 8
 horizontal_alignment = 1
 text = "IN THE HOLE"
 

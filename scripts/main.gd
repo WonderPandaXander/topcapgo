@@ -47,6 +47,7 @@ func _ready() -> void:
 	hud.next_start_pressed.connect(_on_next_start)
 	flick.aim_changed.connect(hud.show_power)
 	hud.power_meter.charge_started.connect(flick.begin_charge)
+	hud.power_meter.charge_started.connect(func() -> void: hud.show_banner(""))
 	hud.power_meter.charge_changed.connect(flick.set_charge)
 	hud.power_meter.charge_released.connect(func(_p: float) -> void: flick.release_charge())
 	hud.set_type_label(cap.cap_type.display_name)

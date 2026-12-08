@@ -273,17 +273,36 @@ func _build_floor_visual(outer: Vector2) -> void:
 		plane.size = size
 		mi.mesh = plane
 	add_child(mi)
-	# Ground outside the yard (and the slab sides under the walls).
+	# The slab's body, sunk below the hole's pit so it never shows through the opening.
+	var sink := hole.config.pit_depth + 0.02 if hole != null else 0.01
 	var base := MeshInstance3D.new()
-	base.name = "OutsideGround"
+	base.name = "SlabBody"
 	var box := BoxMesh.new()
 	box.size = Vector3(outer.x * 2.0, floor_thickness, outer.y * 2.0)
 	base.mesh = box
-	base.position = Vector3(0.0, -floor_thickness * 0.5 - 0.01, 0.0)
-	base.material_override = ProceduralTextures.surface_material(apron_surface if not perimeter_walls else surface, texture_tile)
-	if perimeter_walls:
-		(base.material_override as StandardMaterial3D).albedo_color = surface.color.darkened(0.35)
+	base.position = Vector3(0.0, -floor_thickness * 0.5 - sink, 0.0)
+	var base_mat := ProceduralTextures.surface_material(surface, texture_tile)
+	base_mat.albedo_color = surface.color.darkened(0.35)
+	base.material_override = base_mat
 	add_child(base)
+	if perimeter_walls:
+		return
+	# Out-of-bounds ground: a frame round the yard at floor level.
+	var ground_mat := ProceduralTextures.surface_material(apron_surface, texture_tile)
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	for strip in [[Vector3(0.0, 0.0, -(hz + outer.y) * 0.5), Vector2(outer.x * 2.0, outer.y - hz)],
+			[Vector3(0.0, 0.0, (hz + outer.y) * 0.5), Vector2(outer.x * 2.0, outer.y - hz)],
+			[Vector3(-(hx + outer.x) * 0.5, 0.0, 0.0), Vector2(outer.x - hx, size.y)],
+			[Vector3((hx + outer.x) * 0.5, 0.0, 0.0), Vector2(outer.x - hx, size.y)]]:
+		var mi2 := MeshInstance3D.new()
+		mi2.name = "OutsideGround"
+		var plane := PlaneMesh.new()
+		plane.size = strip[1]
+		mi2.mesh = plane
+		mi2.position = strip[0] + Vector3(0.0, -0.002, 0.0)
+		mi2.material_override = ground_mat
+		add_child(mi2)
 
 
 func _build_edge_line() -> void:
