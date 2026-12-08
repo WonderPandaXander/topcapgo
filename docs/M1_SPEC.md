@@ -1,5 +1,9 @@
 # M1 — Physics sandbox spec
 
+> **Status: done (creator sign-off 2026-12-08).** The physics, cap, harness and HUD parts below were built as written.
+> The **input and camera** sections were changed by the creator after playtesting; the current behaviour is in
+> "Changes after playtesting" at the end. Where the two disagree, that section wins.
+
 **Goal:** one cap on concrete, with a wall, that feels good to flick on an iPhone. Nothing else.
 **Done when:** every check in "Acceptance" passes and the creator has played it on his iPhone and says the flick feels right.
 
@@ -91,3 +95,33 @@ Exit with code 0 on pass and 1 on fail, and print which checks failed.
 
 ## Out of scope for M1
 Hole, out-of-bounds rule, turns, multiple caps, AI, Killer/halos, sound, menus, slopes, sand.
+
+## Changes after playtesting (creator's direction, 2026-12-08)
+Agreed with the creator over six rounds of play on the Mac and the iPhone. Details and test output per round are in
+`docs/PLAYTEST_LOG.md`.
+
+**Physics and caps**
+- 3D physics engine is **Godot Physics**, not Jolt: Jolt failed harness check 3 (repeatability). The harness was run on both.
+- Light cap mass 1.0 -> 0.833 (launches 20% faster). Heavy cap mass 1.25, friction 0.32, linear damp 0.45.
+- Wall bounce 0.30 -> 0.33 (measured rebound +6.6% light, +8.5% heavy).
+- Caps lie **open side up** with a liner and a coin inside. Coin colour is a new `insert_color` field on each cap type,
+  for later customisation. The collider is unchanged.
+
+**Controls (replace "Flick input" and "Camera" above)**, modelled on 3D pool games:
+- **Camera:** perspective (not orthographic), player-controlled, always centred on the cap.
+  - One finger left/right orbits round the cap, and the camera heading **is** the aim.
+  - One finger up/down tilts. Pinch zooms (mouse wheel or trackpad pinch in the editor).
+  - Zooming out rises from a low behind-the-cap view towards bird's-eye.
+  - It starts facing `aim_look_target` (the hole from M2).
+  - The camera only moves by itself during a shot, panning to track the cap. It never turns or zooms on its own.
+- **Aim:** a dotted line runs from the cap along the camera heading to the first wall.
+  While charging, a power arrow and a predicted-stop guide ("guide, not exact") appear.
+- **Power:** a meter on the left side of the HUD.
+  - Press it, drag down for power (85% of its height = full), and let go to shoot.
+  - A pull under 6% cancels. The meter is locked while the cap moves.
+  - Power then uses the same impulse curve (`min_impulse`, `max_impulse`, `ease_exponent`).
+- Pull-back on the cap, `hit_radius_px`, `min_drag` and `max_drag` are gone.
+- **Tests:** `tests/input_smoke.tscn` drives the real scene with touch and mouse events and checks all of the above.
+
+**Device:** built and installed on the creator's iPhone 15 Pro via the iOS export preset (`export_presets.cfg`).
+

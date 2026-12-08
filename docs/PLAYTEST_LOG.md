@@ -627,14 +627,13 @@ INPUT SMOKE PASS
 ```
 Windowed run saved `tests/results/m1_start_view.png`, `m1_zoomed_out.png`, `m1_charging.png` and `m1_shot_follow.png`.
 
-## M1 — iPhone feel notes (creator)
+## M1 — iPhone test and sign-off (creator)
 
-Played on the Mac first (round 2 above). Round 6 build was installed on the creator's iPhone 15 Pro on 2026-12-08; round 7 changed the controls after that. Fill this in after playing on the iPhone:
-
-- Device / iOS version:
-- Flick power range (too weak / right / too strong):
-- Light vs heavy feel:
-- Aim arrow and guide readability:
-- Cap size on screen:
-- Camera follow:
-- Does the flick feel right? (yes / no, and what to change):
+- 2026-12-08: built from the iOS export preset and installed on the creator's **iPhone 15 Pro** with Xcode 26.6
+  (`xcodebuild` + `devicectl`, team 75U44C6T4U, bundle `com.topcapgo.sqobhingo`). First the round-6 controls, then
+  reinstalled with the round-7 pool-style controls.
+- Creator feedback from the Mac and phone sessions drove rounds 2 to 7 above: light cap faster, caps open side up,
+  more wall bounce, and finally pool-style camera and power-meter controls.
+- **Creator confirmed M1 is done** on 2026-12-08, after the coordinator summarised: all tests pass, it runs on the
+  iPhone, and the feel is right.
+- Still open for later tuning on device: camera swing speed, power meter size, and how small the cap looks when zoomed out.
