@@ -27,13 +27,22 @@ signal view_changed(phase: int)
 @export_group("Aim view (behind the cap)")
 ## Where the aim view faces from the cap (yard centre for M1; the hole from M2).
 @export var aim_look_target: Vector3 = Vector3.ZERO
-@export var aim_pitch_deg: float = 38.0
-## Ortho size while aiming (smaller = closer). Big enough to see what's ahead of the cap.
-@export var aim_size: float = 8.0
-## How far ahead of the cap the aim view is centred (shows the targets, keeps room below the cap to pull back).
-@export var aim_lead: float = 3.5
-## How quickly the view swings round when the aim turns (per second, exponential).
-@export var aim_turn_speed: float = 18.0
+@export var aim_pitch_deg: float = 42.0
+## The aim view zooms to fit the whole line from the cap to the first wall it points at (plus this margin),
+## so you always see where you're going in any arena.
+@export var aim_ahead_margin: float = 1.0
+## Longest line the aim view tries to fit (world units).
+@export var aim_view_max_reach: float = 16.0
+## Where the cap sits on screen while aiming (0 = top, 1 = bottom). Leaves room below to pull down.
+@export_range(0.3, 0.9) var aim_cap_screen_y: float = 0.6
+## Where the far end of the line sits on screen (0 = top).
+@export_range(0.0, 0.4) var aim_far_screen_y: float = 0.08
+## Ortho size limits while aiming (smaller = closer).
+@export var aim_min_size: float = 5.0
+@export var aim_max_size: float = 14.0
+## How quickly the view swings round when the aim turns, and zooms (per second, exponential).
+@export var aim_turn_speed: float = 14.0
+@export var aim_zoom_speed: float = 6.0
 ## Seconds to glide from overhead into the aim view.
 @export var aim_in_time: float = 0.35
 
@@ -114,10 +123,17 @@ func rotate_heading(radians: float) -> void:
 	_heading = _heading.rotated(Vector3.UP, -radians).normalized()
 
 
-## True once the camera has arrived behind the cap and finished swinging, so it won't move under a finger.
+## True once the camera has glided in behind the cap (aiming may start; power and steering are
+## measured in screen pixels, so later turning or zooming doesn't disturb them).
 func is_aim_view_ready() -> bool:
-	return phase == Phase.AIM and _phase_time >= aim_in_time \
-			and absf(angle_difference(deg_to_rad(_yaw), deg_to_rad(_heading_yaw()))) < 0.01
+	return phase == Phase.AIM and _phase_time >= aim_in_time
+
+
+## True when the aim view has also finished turning and zooming (the camera is perfectly still).
+func is_aim_view_settled() -> bool:
+	return is_aim_view_ready() \
+			and is_equal_approx(_yaw, _heading_yaw()) \
+			and is_equal_approx(size, _aim_frame()[1] as float)
 
 
 func set_motion_enabled(enabled: bool) -> void:
@@ -164,20 +180,23 @@ func _process(delta: float) -> void:
 	_phase_time += delta
 	match phase:
 		Phase.AIM:
+			var frame := _aim_frame()
 			if _phase_time < aim_in_time:
-				_blend_to(_cap_focus() + _heading * aim_lead, aim_pitch_deg, _heading_yaw(), aim_size, aim_in_time)
+				_blend_to(frame[0], aim_pitch_deg, _heading_yaw(), frame[1], aim_in_time)
 			else:
-				# Orbit round the cap with the aim.
-				var e := 1.0 - exp(-aim_turn_speed * delta)
+				# Orbit round the cap with the aim, zooming so the whole line ahead stays in view.
 				var target_yaw := _heading_yaw()
-				if absf(angle_difference(deg_to_rad(_yaw), deg_to_rad(target_yaw))) < 0.01:
-					_yaw = target_yaw  # Snap the last bit so the view is perfectly still while pulling.
+				if absf(angle_difference(deg_to_rad(_yaw), deg_to_rad(target_yaw))) < 0.005:
+					_yaw = target_yaw
 				else:
-					_yaw = rad_to_deg(lerp_angle(deg_to_rad(_yaw), deg_to_rad(target_yaw), e))
-				var behind := Basis.from_euler(Vector3(0.0, deg_to_rad(_yaw), 0.0))
-				_focus = _cap_focus() - behind.z * aim_lead
+					_yaw = rad_to_deg(lerp_angle(deg_to_rad(_yaw), deg_to_rad(target_yaw), 1.0 - exp(-aim_turn_speed * delta)))
+				size = lerpf(size, frame[1], 1.0 - exp(-aim_zoom_speed * delta))
+				if absf(size - frame[1]) < 0.01:
+					size = frame[1]
+				# Keep the cap at the same screen spot, looking along the current (smoothed) yaw.
+				var view_dir := -Basis.from_euler(Vector3(0.0, deg_to_rad(_yaw), 0.0)).z
+				_focus = _cap_focus() + view_dir * _cap_offset(size)
 				_pitch = aim_pitch_deg
-				size = aim_size
 		Phase.FOLLOW:
 			var target := _cap_focus() + _heading * follow_lead
 			if _phase_time < follow_in_time:
@@ -215,6 +234,26 @@ func _blend_to(target_focus: Vector3, target_pitch: float, target_yaw: float, ta
 	_pitch = lerpf(_from_pitch, target_pitch, k)
 	_yaw = rad_to_deg(lerp_angle(deg_to_rad(_from_yaw), deg_to_rad(target_yaw), k))
 	size = lerpf(_from_size, target_size, k)
+
+
+## [focus, size] for the aim view: fits the cap (low on screen) and the far end of the aim line (near the top).
+func _aim_frame() -> Array:
+	var reach := aim_view_max_reach
+	var cap_pos := _cap.global_position
+	var query := PhysicsRayQueryParameters3D.create(cap_pos, cap_pos + _heading * aim_view_max_reach)
+	query.exclude = [_cap.get_rid()]
+	var hit := _cap.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		reach = cap_pos.distance_to(hit["position"])
+	var sin_p := sin(deg_to_rad(aim_pitch_deg))
+	var span := aim_cap_screen_y - aim_far_screen_y
+	var s := clampf((reach + aim_ahead_margin) * sin_p / maxf(span, 0.05), aim_min_size, aim_max_size)
+	return [_cap_focus() + _heading * _cap_offset(s), s]
+
+
+## Ground distance from the cap to the view centre for a given ortho size, so the cap sits at aim_cap_screen_y.
+func _cap_offset(ortho_size: float) -> float:
+	return (aim_cap_screen_y - 0.5) * ortho_size / sin(deg_to_rad(aim_pitch_deg))
 
 
 ## Yaw that makes the camera look along _heading (camera forward at yaw 0 is -Z).

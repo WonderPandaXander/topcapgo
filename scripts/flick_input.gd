@@ -2,7 +2,8 @@ class_name FlickInput
 extends Node3D
 ## Pool-style aim and pull-back flick.
 ## Camera moving: tap the cap (bird's-eye) to go behind it. Drag anywhere away from the cap to swing the aim
-## round it; tap away to go back to bird's-eye. Press the cap and pull back along the line to set power, release to shoot.
+## round it; tap away to go back to bird's-eye. Press the cap and pull down the screen for power; while pulling,
+## slide sideways to steer like pointing a gun (the camera turns with the aim). Release to shoot.
 ## Camera still: press the cap, pull back in any direction, release to shoot the opposite way.
 ## Touch points are projected onto the ground plane, so aim stays right on the angled camera.
 
@@ -31,6 +32,8 @@ var _rotate_index: int = -1
 var _rotate_last_x: float = 0.0
 var _rotate_moved: float = 0.0
 var _aim_heading: Vector3 = Vector3.ZERO
+var _pull_origin: Vector2 = Vector2.ZERO
+var _steer_last_x: float = 0.0
 var _arrow: MeshInstance3D
 var _arrow_mesh: ImmediateMesh
 var _arrow_mat: StandardMaterial3D
@@ -106,6 +109,8 @@ func _on_press(index: int, screen_pos: Vector2) -> void:
 func _begin_pull(index: int, screen_pos: Vector2) -> void:
 	aiming = true
 	_touch_index = index
+	_pull_origin = screen_pos
+	_steer_last_x = screen_pos.x
 	_update_aim(screen_pos)
 
 
@@ -126,6 +131,22 @@ func _end_rotate() -> void:
 func _update_aim(screen_pos: Vector2) -> void:
 	if not aiming:
 		return
+	var cam := _camera as CameraController
+	if _aim_heading != Vector3.ZERO and cam != null:
+		# Aim view, like pointing a gun: slide sideways to steer (the camera turns with you),
+		# pull straight down the screen for power. Both are measured in screen pixels, so the
+		# camera turning or zooming never changes them.
+		var dx := screen_pos.x - _steer_last_x
+		_steer_last_x = screen_pos.x
+		cam.rotate_heading(deg_to_rad(dx * tuning.pull_steer_deg_per_px))
+		_aim_heading = cam.get_heading()
+		aim_direction = _aim_heading
+		var tp := tuning.power_from_pull_px(screen_pos.y - _pull_origin.y)
+		aim_valid = tp >= 0.0
+		aim_power = maxf(tp, 0.0)
+		_draw_aim()
+		aim_changed.emit(true, aim_power, aim_valid)
+		return
 	var cap_pos := _cap.global_position
 	var ground: Variant = Plane(Vector3.UP, cap_pos.y).intersects_ray(
 			_camera.project_ray_origin(screen_pos), _camera.project_ray_normal(screen_pos))
@@ -134,11 +155,7 @@ func _update_aim(screen_pos: Vector2) -> void:
 	var pull: Vector3 = (ground as Vector3) - cap_pos
 	pull.y = 0.0
 	var pull_len := pull.length()
-	if _aim_heading != Vector3.ZERO:
-		# Direction is fixed by the aim view; only the pull back along the line counts.
-		pull_len = maxf(-pull.dot(_aim_heading), 0.0)
-		aim_direction = _aim_heading
-	elif pull_len > 0.0001:
+	if pull_len > 0.0001:
 		aim_direction = -pull.normalized()
 	var t := tuning.power_from_drag(pull_len)
 	aim_valid = t >= 0.0

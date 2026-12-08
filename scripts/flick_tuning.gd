@@ -17,6 +17,12 @@ extends Resource
 @export var tap_max_move_px: float = 12.0
 ## Longest the always-on aim line is drawn (world units) when nothing is in the way.
 @export var aim_line_max_length: float = 12.0
+## While pulling in the aim view: degrees the aim turns per pixel the finger slides sideways (like pointing a gun).
+## Negative flips it (slide right = aim left, like a slingshot).
+@export var pull_steer_deg_per_px: float = 0.15
+## While pulling in the aim view: screen pixels pulled straight down for zero and full power (1280x720 base).
+@export var pull_min_px: float = 30.0
+@export var pull_max_px: float = 220.0
 
 @export_group("Power")
 @export var min_impulse: float = 0.6
@@ -44,6 +50,13 @@ func power_from_drag(drag: float) -> float:
 	if drag < min_drag:
 		return -1.0
 	return clampf((drag - min_drag) / (max_drag - min_drag), 0.0, 1.0)
+
+
+## 0..1 power from pixels pulled down the screen in the aim view. Returns -1 inside the dead zone.
+func power_from_pull_px(px: float) -> float:
+	if px < pull_min_px:
+		return -1.0
+	return clampf((px - pull_min_px) / (pull_max_px - pull_min_px), 0.0, 1.0)
 
 
 func ease_curve(t: float) -> float:

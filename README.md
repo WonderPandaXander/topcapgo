@@ -23,8 +23,9 @@ but this scale keeps the physics stable and the cap readable). Gravity is Godot'
 2. Press Play (F5). `scenes/main.tscn` is the main scene.
 3. The mouse acts as a finger (`emulate_touch_from_mouse` is on). The game starts in a bird's-eye view.
    **Tap the cap** and the camera glides in behind it. Like aiming in pool, **drag anywhere away from the cap** to swing
-   the aim round it (the camera and a dotted line follow); a plain tap away goes back to bird's-eye. Then press the cap,
-   pull straight **back** to set power, and release. Short drags (under `min_drag`) cancel. The camera follows the shot,
+   the aim round it (the camera and a dotted line follow); a plain tap away goes back to bird's-eye. The view zooms out to show the whole line to the first
+   wall. Then press the cap and pull **down the screen** for power; slide sideways while pulling to steer, like pointing
+   a gun (the camera turns with you). Release to shoot. Short drags (under `min_drag`) cancel. The camera follows the shot,
    stops when the cap stops, then returns to bird's-eye.
 4. Buttons: **Reset** puts the cap back at the start, **Cap: Light/Heavy** swaps the type in place (only when the cap is still),
    **Debug shot** fires the same fixed shot every time from `debug_spawn`, **Camera: Moving/Still** turns the camera
@@ -51,9 +52,9 @@ Everything you'd tweak by feel lives in resources or exported variables, editabl
 | What | Where |
 |------|-------|
 | Light / heavy caps: mass, friction, bounce, linear & angular damping, colour, coin colour (`insert_color`) | `config/caps/light.tres`, `config/caps/heavy.tres` |
-| Flick: hit radius, aim swing speed, aim line length, min/max drag, min/max impulse, power curve, arrow & guide look, debug shot | `config/flick_tuning.tres` |
+| Flick: hit radius, aim swing speed, aim line length, pull-to-steer speed, pull power in pixels, min/max drag, min/max impulse, power curve, arrow & guide look, debug shot | `config/flick_tuning.tres` |
 | Cap size, settle speed/time, max settle time | exported on `scenes/actors/bottle_cap.tscn` (`scripts/cap_physics.gd`) |
-| Camera pitch, framing margin, bird's-eye, tap-to-aim view (`aim_look_target`, pitch, zoom, glide time), shot follow, hold and return speed | exported on the Camera node in `scenes/main.tscn` (`scripts/camera_controller.gd`) |
+| Camera pitch, framing margin, bird's-eye, tap-to-aim view (`aim_look_target`, pitch, where the cap and line end sit on screen, zoom limits, glide time), shot follow, hold and return speed | exported on the Camera node in `scenes/main.tscn` (`scripts/camera_controller.gd`) |
 | Yard size, wall sizes, floor/wall friction and bounce, concrete look | exported on `scenes/yard.tscn` (`scripts/yard.gd`) |
 | Harness thresholds, power levels, spawns | exported on `tests/shot_harness.tscn` |
 

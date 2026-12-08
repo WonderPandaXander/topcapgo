@@ -54,23 +54,40 @@ func _run() -> void:
 	var turned := rad_to_deg(h0.signed_angle_to(cam.get_heading(), Vector3.UP))
 	_expect(absf(absf(turned) - 25.0) < 0.5, "dragging 100 px sideways swings the aim 25 degrees (%.1f)" % turned)
 	_expect(cam.phase == CameraController.Phase.AIM, "swinging the aim stays in the aim view")
-	await _ticks(60)
-	_expect(cam.is_aim_view_ready(), "camera settles behind the new aim line")
+	var guard := 0
+	while not cam.is_aim_view_settled() and guard < 600:
+		await _ticks(1)
+		guard += 1
+	_expect(cam.is_aim_view_settled(), "camera settles behind the new aim line (%d ticks)" % guard)
 	if shots:
 		await _screenshot("m1_aim_line.png")
 	var heading := cam.get_heading()
 	var cam_before := _camera.global_transform
 	var cap_screen := _camera.unproject_position(start)
-	var pull_to := _camera.unproject_position(start - heading * 1.5 + heading.cross(Vector3.UP) * 0.3)
-	_touch(cap_screen + Vector2(10, 5), true)
+	var press := cap_screen + Vector2(10, 5)
+	var pull_to := press + Vector2(0, 150)
+	_touch(press, true)
 	await _ticks(2)
 	for i in 10:
-		_drag(cap_screen.lerp(pull_to, float(i + 1) / 10.0))
+		_drag(press.lerp(pull_to, float(i + 1) / 10.0))
 		await _ticks(1)
 	_expect(_flick.aiming, "aiming starts when pressing the cap in the aim view")
-	_expect(_flick.aim_valid and _flick.aim_power > 0.3, "pull-back gives a valid power (%.2f)" % _flick.aim_power)
-	_expect(_flick.aim_direction.dot(heading) > 0.999, "shot direction follows the aim line, not the finger's sideways wobble")
-	_expect(_camera.global_transform.is_equal_approx(cam_before), "camera stays still while aiming")
+	_expect(_flick.aim_valid and _flick.aim_power > 0.5, "pulling 150 px down gives a valid power (%.2f)" % _flick.aim_power)
+	_expect(_flick.aim_direction.dot(heading) > 0.9999, "a straight pull keeps the aim")
+	_expect(_camera.global_transform.is_equal_approx(cam_before), "camera stays still during a straight pull")
+	var power_before := _flick.aim_power
+	# Steer like pointing a gun: slide 100 px right while still pulled.
+	for i in 10:
+		_drag(pull_to + Vector2(10.0 * (i + 1), 0))
+		await _ticks(1)
+	pull_to += Vector2(100, 0)
+	heading = cam.get_heading()
+	var steered := rad_to_deg(h0.signed_angle_to(heading, Vector3.UP)) - turned
+	_expect(absf(steered + 15.0) < 0.5, "sliding 100 px right while pulling steers the aim 15 degrees right (%.1f)" % steered)
+	_expect(_flick.aim_direction.dot(heading) > 0.9999, "shot direction follows the steered aim")
+	_expect(is_equal_approx(_flick.aim_power, power_before), "steering does not change power")
+	await _ticks(40)
+	_expect(not _camera.global_transform.is_equal_approx(cam_before), "camera turns with the aim")
 	if shots:
 		await _screenshot("m1_aim_view.png")
 	_touch(pull_to, false)
