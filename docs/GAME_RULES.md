@@ -1,0 +1,36 @@
+# TOPCAPGO — confirmed game rules
+
+Based on Sqobhingo. **Don't change these quietly.** If something seems wrong, ask the creator.
+
+## Confirmed
+1. Each surviving player has one cap on the board. Before a turn, a player can swap cap type without changing
+   the cap's position.
+2. Turns go in a fixed circle, skipping eliminated players. A normal turn is one flick.
+3. The first surviving player to get the **whole cap** into the hole becomes the **Killer**. Reaching the hole
+   should be genuinely hard and usually take several shots.
+4. On reaching the hole: the cap moves to a set launch spot beside the hole, its halo turns **red**, it gets
+   **one immediate bonus shot**, then normal order resumes
+   (e.g. P3 scores → P3 bonus shot → P4's normal turn).
+5. If another surviving player reaches the hole, they become the new Killer. The old Killer becomes a
+   **blue-halo** runner. There's never more than one Killer.
+6. If the Killer's cap physically hits another cap during the Killer's shot, that cap is eliminated for the rest
+   of the round. Its halo flickers and disappears, an elimination message shows, and the game pauses briefly.
+   Eliminated caps don't come back when the Killer changes.
+7. The last surviving player wins. Scoring is virtual only, with no wagering. Rubber-band colours may later show
+   earned reputation or cosmetics.
+8. A cap flicked out of the yard is placed at the nearest legal edge. It doesn't bounce off an invisible wall,
+   and the shot still counts.
+9. Caps differ in mass, friction and control. No pay-to-win. The first build has **light** and **heavy** only.
+10. Version 1 is free-for-all. Teammates, magnets, jump shots, an economy and online multiplayer are out of scope.
+
+## Unresolved: keep in config, don't hard-code
+- **Hole capture speed:** "fully inside + slow enough" is a prototype rule, not a confirmed traditional one.
+  Expose `capture_speed`.
+- **Hole rim:** deflection and fall-through behaviour are for prototyping. They must be consistent and easy to read visually.
+- **Killer launch spot:** preset, clear, about 2 cap-widths from the hole, no overlaps. Whether the player picks the side is undecided.
+- **Stalemate:** for now, only a reset in the debug menu. No shrinking yard or automatic winner without the creator's sign-off.
+- **Cap size, masses, surface values, shot power:** provisional until playtested.
+
+## Elimination attribution (M3)
+Only **direct physical contact between the Killer's cap and another cap during the Killer's own shot** eliminates.
+Secondary knock-ons (Killer hits A, A hits B) **don't** eliminate B. This is a proposed default. Confirm it with the creator before building it.
