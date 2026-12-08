@@ -254,6 +254,94 @@ INPUT SMOKE PASS
 Windowed run saved `tests/results/m1_shot_camera_behind.png` (during the shot) and `m1_shot_camera_stopped.png`
 (camera parked on the stopped cap). Still not run on an iPhone.
 
+## M1 — round 4: bird's-eye + tap-to-aim camera, 2026-12-08
+
+Creator: in the real game everyone starts from the same spot but sees it from their own point of view. Start
+overhead, move behind the cap to shoot, and go back to bird's-eye once the cap stops. Worried about dizziness.
+
+Flow now:
+1. **Bird's-eye** (50 degrees, whole yard) at the start and between shots.
+2. **Tap the cap**: the camera glides (0.35 s) in behind it, facing from the cap towards `aim_look_target`
+   (yard centre in M1, the hole from M2). Tap anywhere else to go back to bird's-eye.
+3. **Press the cap again, pull back, release.** The camera does not move while aiming. Aiming only starts once the
+   camera has arrived, so the view never moves under a dragging finger.
+4. **Shot**: the camera follows behind the cap, keeping the player's heading (it does not swing round to the shot direction).
+5. **Cap stops**: camera holds 0.8 s, then eases back to bird's-eye.
+6. **Camera: Still** button keeps the bird's-eye view the whole time (one touch aims, as in round 1), for anyone who gets dizzy.
+
+Headless import: exit 0, 0 lines with "error" or "warning".
+
+### Shot harness, Godot Physics: PASS, exit 0
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TOPCAPGO M1 shot harness | Godot 4.7.2-stable (official) | physics engine: GodotPhysics3D | 120 Hz
+Firing 240 shots (8 cases x 30)...
+cap    power           impulse  mean_dist   std_dist   mean_set    max_set   max_tilt  timeouts tunnels guide_pred  max_spin  rebound
+-------------------------------------------------------------------------------------------------------------------------------------
+Light  low                0.96      0.246     0.0002       0.76       0.76      0.000         0       0      0.241      0.66        -
+Light  mid                3.04      2.142     0.0001       1.64       1.64      0.000         0       0      2.096      1.71        -
+Light  max                8.00     10.919     0.0001       3.00       3.00      0.000         0       0     10.811      4.86        -
+Light  max_into_wall      8.00      0.253     0.0001       1.98       1.98      0.000         0       0     10.811      1.79    0.483
+Heavy  low                0.96      0.084     0.0002       0.54       0.54      0.000         0       0      0.084      0.43        -
+Heavy  mid                3.04      0.773     0.0002       1.00       1.00      0.000         0       0      0.760      1.10        -
+Heavy  max                8.00      4.160     0.0001       1.77       1.77      0.000         0       0      4.109      3.64        -
+Heavy  max_into_wall      8.00      2.346     0.0003       1.25       1.25      0.000         0       0      4.109      3.23    0.384
+(guide_pred = dotted-guide estimate in units; max_spin = peak |spin| rad/s;
+ rebound = wall shots only, speed back off the wall / speed into it. Info only, not checks)
+Saved tests/results/m1_harness.csv
+[PASS] 1. every shot settles before max_settle_time (timeouts: 0)
+[PASS] 2. max_tilt_deg < 2.0 (worst: 0.000)
+[PASS] 3. stddev_distance < 3% of mean
+[PASS] 4. no shot ends up past a wall (tunnels: 0)
+[PASS] 5. light vs heavy differ >= 15% at equal impulse: low=65.8% mid=63.9% max=61.9%
+HARNESS PASS
+```
+
+### Input smoke test: PASS, exit 0
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Input smoke test | viewport (1280.0, 1280.0) | physics GodotPhysics3D
+[PASS] game starts in the bird's-eye view
+[PASS] tapping the cap moves the camera behind it
+[PASS] aim view arrives
+[PASS] the tap itself does not start aiming
+[PASS] aiming starts when pressing the cap in the aim view
+[PASS] pull-back gives a valid power (0.55)
+[PASS] aim points away from the pull (dir (0.999999, 0.0, -0.001118))
+[PASS] camera stays still while aiming
+[PASS] release fires the shot
+[PASS] camera follows the shot
+[PASS] input locked while the cap moves
+[PASS] camera stays on the cap right after it stops
+[PASS] camera is still once the cap has stopped (moved 0.001)
+[PASS] camera returns to the bird's-eye view after the shot
+[PASS] cap travelled +X (moved (2.693707, -0.002345, 0.004255), distance 2.69)
+[PASS] drag inside dead zone does not shoot
+[PASS] tapping away from the cap returns to bird's-eye
+[PASS] touch far from cap is ignored
+[PASS] toggle swaps cap type (Light -> Heavy)
+[PASS] swap keeps position
+[PASS] swap applies mass
+[PASS] reset returns cap to spawn
+[PASS] debug shot fires (1)
+[PASS] debug shot fires (2)
+[PASS] debug shot repeats (1.260 vs 1.260)
+[PASS] Camera: Still keeps the bird's-eye view
+[PASS] Camera: Still aims with a single touch
+[PASS] Camera: Still does not move during a shot
+[PASS] camera motion can be turned back on
+HUD readout:
+Cap: Heavy (ready)
+Last impulse: 1.88
+Last distance: 0.32 u (3 cm)
+Peak speed: 1.48 u/s
+Settle time: 0.77 s
+FPS: 145
+INPUT SMOKE PASS
+```
+Windowed run saved `tests/results/m1_aim_view.png`, `m1_shot_follow.png` and `m1_after_debug_shot.png`.
+Still not run on an iPhone.
+
 ## M1 — iPhone feel notes (creator)
 
 Played on the Mac first (round 2 above). Not yet tested on device. Fill this in after playing on the iPhone:

@@ -29,8 +29,17 @@ func _run() -> void:
 	print("Input smoke test | viewport %s | physics %s" % [get_viewport().get_visible_rect().size,
 		ProjectSettings.get_setting("physics/3d/physics_engine")])
 
-	# 1. Pull back (towards -X on the ground) and release: cap should travel +X.
+	var cam := _camera as CameraController
+	_expect(cam.phase == CameraController.Phase.OVERHEAD, "game starts in the bird's-eye view")
+
+	# 1. Tap the cap: camera glides behind it. Then pull back (towards -X) and release: cap travels +X.
 	var start := _cap.global_position
+	await _tap_cap()
+	_expect(cam.phase == CameraController.Phase.AIM, "tapping the cap moves the camera behind it")
+	await _ticks(60)
+	_expect(cam.is_aim_view_ready(), "aim view arrives")
+	_expect(not _flick.aiming, "the tap itself does not start aiming")
+	var cam_before := _camera.global_transform
 	var cap_screen := _camera.unproject_position(start)
 	var pull_to := _camera.unproject_position(start + Vector3(-1.5, 0.0, 0.0))
 	_touch(cap_screen + Vector2(10, 5), true)
@@ -38,39 +47,39 @@ func _run() -> void:
 	for i in 10:
 		_drag(cap_screen.lerp(pull_to, float(i + 1) / 10.0))
 		await _ticks(1)
-	_expect(_flick.aiming, "aiming starts when touching near the cap")
+	_expect(_flick.aiming, "aiming starts when pressing the cap in the aim view")
 	_expect(_flick.aim_valid and _flick.aim_power > 0.3, "pull-back gives a valid power (%.2f)" % _flick.aim_power)
 	_expect(_flick.aim_direction.x > 0.95, "aim points away from the pull (dir %s)" % _flick.aim_direction)
+	_expect(_camera.global_transform.is_equal_approx(cam_before), "camera stays still while aiming")
 	if shots:
-		await _screenshot("m1_aiming.png")
+		await _screenshot("m1_aim_view.png")
 	_touch(pull_to, false)
 	await _ticks(2)
 	_expect(_cap.is_shooting, "release fires the shot")
+	_expect(cam.phase == CameraController.Phase.FOLLOW, "camera follows the shot")
 	if shots:
 		await _ticks(40)
-		await _screenshot("m1_shot_camera_behind.png")
+		await _screenshot("m1_shot_follow.png")
 	# Input is locked while moving.
 	_touch(_camera.unproject_position(_cap.global_position), true)
 	await _ticks(1)
 	_expect(not _flick.aiming, "input locked while the cap moves")
-	var cam := _camera as CameraController
-	_expect(cam.phase != CameraController.Phase.IDLE, "shot camera leaves the default view on a shot")
 	_touch(_camera.unproject_position(_cap.global_position), false)
 	while _cap.is_shooting:
 		await get_tree().physics_frame
 	await _ticks(30)
-	_expect(cam.phase == CameraController.Phase.SETTLED_HOLD, "camera stays on the cap right after it stops")
+	_expect(cam.phase == CameraController.Phase.HOLD, "camera stays on the cap right after it stops")
 	var cam_a := _camera.global_position
 	await _ticks(30)
 	_expect(_camera.global_position.distance_to(cam_a) < 0.05, "camera is still once the cap has stopped (moved %.3f)" % _camera.global_position.distance_to(cam_a))
-	if shots:
-		await _screenshot("m1_shot_camera_stopped.png")
 	await _until_settled()
-	_expect(cam.phase == CameraController.Phase.IDLE, "camera returns to the full-yard view for the next aim")
+	_expect(cam.phase == CameraController.Phase.OVERHEAD, "camera returns to the bird's-eye view after the shot")
 	var moved := _cap.global_position - start
 	_expect(moved.x > 0.5 and absf(moved.z) < 0.2 * moved.x, "cap travelled +X (moved %s, distance %.2f)" % [moved, _cap.last_distance])
 
-	# 2. Short drag is a dead zone: no shot.
+	# 2. In the aim view, a short drag is a dead zone (no shot); tapping away goes back to bird's-eye.
+	await _tap_cap()
+	await _ticks(60)
 	var here := _camera.unproject_position(_cap.global_position)
 	_touch(here, true)
 	await _ticks(1)
@@ -79,12 +88,19 @@ func _run() -> void:
 	_touch(here + Vector2(4, 0), false)
 	await _ticks(3)
 	_expect(not _cap.is_shooting, "drag inside dead zone does not shoot")
+	_touch(here + Vector2(350, -250), true)
+	await _ticks(1)
+	_touch(here + Vector2(350, -250), false)
+	await _ticks(300)
+	_expect(cam.phase == CameraController.Phase.OVERHEAD, "tapping away from the cap returns to bird's-eye")
 
-	# 3. Touch far from the cap does nothing.
+	# 3. In bird's-eye, a touch far from the cap does nothing.
+	here = _camera.unproject_position(_cap.global_position)
 	_touch(here + Vector2(300, 200), true)
 	await _ticks(1)
-	_expect(not _flick.aiming, "touch far from cap is ignored")
 	_touch(here + Vector2(300, 200), false)
+	await _ticks(2)
+	_expect(not _flick.aiming and cam.phase == CameraController.Phase.OVERHEAD, "touch far from cap is ignored")
 
 	# 4. Swap type in place.
 	var before := _cap.global_position
@@ -112,6 +128,26 @@ func _run() -> void:
 		if shots and n == 0:
 			await _screenshot("m1_after_debug_shot.png")
 	_expect(dists[0] > 0.1 and absf(dists[0] - dists[1]) < 0.01 * dists[0], "debug shot repeats (%.3f vs %.3f)" % [dists[0], dists[1]])
+	# 7. Camera: Still. One touch aims straight from bird's-eye and the camera never moves.
+	_hud.camera_motion_pressed.emit()
+	await _ticks(300)
+	_expect(not cam.motion_enabled and cam.phase == CameraController.Phase.OVERHEAD, "Camera: Still keeps the bird's-eye view")
+	var still_tf := _camera.global_transform
+	var c2 := _camera.unproject_position(_cap.global_position)
+	var p2 := _camera.unproject_position(_cap.global_position + Vector3(-1.0, 0.0, 0.0))
+	_touch(c2, true)
+	await _ticks(1)
+	for i in 5:
+		_drag(c2.lerp(p2, float(i + 1) / 5.0))
+		await _ticks(1)
+	_touch(p2, false)
+	await _ticks(3)
+	_expect(_cap.is_shooting, "Camera: Still aims with a single touch")
+	await _ticks(30)
+	_expect(_camera.global_transform.is_equal_approx(still_tf), "Camera: Still does not move during a shot")
+	await _until_settled()
+	_hud.camera_motion_pressed.emit()
+	_expect(cam.motion_enabled, "camera motion can be turned back on")
 	print("HUD readout:\n" + _hud.readout_text)
 
 	print("")
@@ -142,6 +178,14 @@ func _drag(pos: Vector2) -> void:
 	e.index = 0
 	e.position = pos
 	get_viewport().push_input(e, true)
+
+
+func _tap_cap() -> void:
+	var p := _camera.unproject_position(_cap.global_position)
+	_touch(p, true)
+	await _ticks(2)
+	_touch(p, false)
+	await _ticks(1)
 
 
 func _ticks(n: int) -> void:

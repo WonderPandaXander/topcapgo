@@ -1,39 +1,55 @@
 class_name CameraController
 extends Camera3D
-## Orthographic camera. Default framing shows the whole yard at a fixed angle.
-## On a shot it swings in behind the cap (the player's point of view, looking along the shot) and follows
-## the cap the whole way, so you see the hit from behind. When the cap stops the camera stops with it,
-## holds briefly, then eases back out to the full-yard view for the next aim.
+## Orthographic camera with a simple, readable flow:
+##   OVERHEAD    bird's-eye view of the whole yard (game start and between shots)
+##   AIM         tap your cap: glide in behind it, facing from the cap towards aim_look_target
+##   FOLLOW      after release: follow behind the cap, keeping the player's heading
+##   HOLD        cap stopped: stay on it briefly
+##   RETURN      ease back to OVERHEAD
+## With motion_enabled = false the camera stays in OVERHEAD the whole time.
+
+signal view_changed(phase: int)
 
 @export var cap_path: NodePath
+@export var motion_enabled: bool = true
+
+@export_group("Overhead view")
 @export var pitch_deg: float = 50.0
 @export var yaw_deg: float = 0.0
 @export var distance: float = 20.0
 @export var yard_size: Vector2 = Vector2(14.0, 8.0)
 @export var yard_center: Vector3 = Vector3.ZERO
 @export var wall_height: float = 0.6
-## Extra room around the yard in the default framing (1.0 = tight).
+## Extra room around the yard in the overhead framing (1.0 = tight).
 @export var frame_margin: float = 1.08
 
-@export_group("Shot camera")
-## Camera pitch while behind the cap (lower = more of a chase view).
-@export var behind_pitch_deg: float = 28.0
-## Ortho size while behind the cap (smaller = closer).
-@export var behind_size: float = 3.2
-## How far ahead of the cap (along the shot) the behind view looks.
-@export var behind_lead: float = 0.8
-## Seconds spent swinging in behind the cap.
-@export var behind_in_time: float = 0.25
-## How tightly the camera tracks the cap during the shot (per second, exponential; higher = tighter).
+@export_group("Aim view (behind the cap)")
+## Where the aim view faces from the cap (yard centre for M1; the hole from M2).
+@export var aim_look_target: Vector3 = Vector3.ZERO
+@export var aim_pitch_deg: float = 30.0
+## Ortho size while aiming (smaller = closer).
+@export var aim_size: float = 4.5
+## How far ahead of the cap the aim view is centred (keeps room below the cap to pull back).
+@export var aim_lead: float = 1.0
+## Seconds to glide from overhead into the aim view.
+@export var aim_in_time: float = 0.35
+
+@export_group("Shot follow")
+@export var follow_pitch_deg: float = 28.0
+@export var follow_size: float = 3.6
+@export var follow_lead: float = 0.8
+## Seconds to settle from the aim view into the follow framing.
+@export var follow_in_time: float = 0.25
+## How tightly the camera tracks the cap during the shot (per second, exponential).
 @export var follow_speed: float = 8.0
-## Seconds to stay on the stopped cap before pulling back out to the full yard.
+## Seconds to stay on the stopped cap before returning to overhead.
 @export var settled_hold_time: float = 0.8
-## How quickly the pull-out eases back to the full view (per second, exponential).
-@export var pull_out_speed: float = 3.0
+## How quickly the camera eases back to overhead (per second, exponential).
+@export var return_speed: float = 3.0
 
-enum Phase { IDLE, BEHIND, SETTLED_HOLD, PULL_OUT }
+enum Phase { OVERHEAD, AIM, FOLLOW, HOLD, RETURN }
 
-var phase: Phase = Phase.IDLE
+var phase: Phase = Phase.OVERHEAD
 
 var _cap: CapPhysics
 var _phase_time: float = 0.0
@@ -41,7 +57,7 @@ var _default_size: float = 10.0
 var _focus: Vector3
 var _pitch: float
 var _yaw: float
-var _shot_dir: Vector3 = Vector3.FORWARD
+var _heading: Vector3 = Vector3.FORWARD
 var _from_focus: Vector3
 var _from_pitch: float
 var _from_yaw: float
@@ -65,6 +81,46 @@ func _ready() -> void:
 	_place()
 
 
+## Glide behind the cap, ready to shoot. Returns false if camera motion is off.
+func enter_aim_view() -> bool:
+	if not motion_enabled or _cap == null:
+		return false
+	var to_target := aim_look_target - _cap.global_position
+	to_target.y = 0.0
+	if to_target.length() < 0.5:
+		# Cap is on the target: keep facing the way the overhead camera faces.
+		to_target = -Basis.from_euler(Vector3(0.0, deg_to_rad(yaw_deg), 0.0)).z
+	_heading = to_target.normalized()
+	_set_phase(Phase.AIM)
+	return true
+
+
+## Back to the bird's-eye view (cancel aiming).
+func exit_aim_view() -> void:
+	if phase == Phase.AIM:
+		_set_phase(Phase.RETURN)
+
+
+func is_aim_view_ready() -> bool:
+	return phase == Phase.AIM and _phase_time >= aim_in_time
+
+
+func set_motion_enabled(enabled: bool) -> void:
+	motion_enabled = enabled
+	if not enabled and phase != Phase.OVERHEAD:
+		_set_phase(Phase.RETURN)
+
+
+func _set_phase(p: Phase) -> void:
+	_from_focus = _focus
+	_from_pitch = _pitch
+	_from_yaw = _yaw
+	_from_size = size
+	phase = p
+	_phase_time = 0.0
+	view_changed.emit(p)
+
+
 func _update_default_size() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(vp.y, 1.0)
@@ -75,53 +131,67 @@ func _update_default_size() -> void:
 
 
 func _on_shot_started() -> void:
-	_shot_dir = _cap.last_shot_direction
-	_from_focus = _focus
-	_from_pitch = _pitch
-	_from_yaw = _yaw
-	_from_size = size
-	phase = Phase.BEHIND
-	_phase_time = 0.0
+	if not motion_enabled:
+		return
+	# Coming from the aim view, keep the player's heading so the shot is seen from where they "sit".
+	# Without an aim view (debug shot), look along the shot.
+	if phase != Phase.AIM:
+		_heading = _cap.last_shot_direction
+	_set_phase(Phase.FOLLOW)
 
 
 func _on_shot_settled(_distance: float, _peak: float, _duration: float) -> void:
-	if phase == Phase.BEHIND:
-		phase = Phase.SETTLED_HOLD
-		_phase_time = 0.0
+	if phase == Phase.FOLLOW:
+		_set_phase(Phase.HOLD)
 
 
 func _process(delta: float) -> void:
 	_phase_time += delta
 	match phase:
-		Phase.BEHIND:
-			# Yaw so the camera looks along the shot direction (camera forward at yaw 0 is -Z).
-			var behind_yaw := rad_to_deg(atan2(-_shot_dir.x, -_shot_dir.z))
-			var target := _cap_focus() + _shot_dir * behind_lead
-			var k := smoothstep(0.0, 1.0, clampf(_phase_time / maxf(behind_in_time, 0.001), 0.0, 1.0))
-			if k < 1.0:
-				_focus = _from_focus.lerp(target, k)
+		Phase.AIM:
+			_blend_to(_cap_focus() + _heading * aim_lead, aim_pitch_deg, _heading_yaw(), aim_size, aim_in_time)
+		Phase.FOLLOW:
+			var target := _cap_focus() + _heading * follow_lead
+			if _phase_time < follow_in_time:
+				_blend_to(target, follow_pitch_deg, _heading_yaw(), follow_size, follow_in_time)
 			else:
-				# Follow the cap; the camera keeps the shot's heading so a wall hit is seen from behind.
 				_focus = _focus.lerp(target, 1.0 - exp(-follow_speed * delta))
-			_pitch = lerpf(_from_pitch, behind_pitch_deg, k)
-			_yaw = rad_to_deg(lerp_angle(deg_to_rad(_from_yaw), deg_to_rad(behind_yaw), k))
-			size = lerpf(_from_size, behind_size, k)
-		Phase.SETTLED_HOLD:
-			# The cap has stopped: let the camera finish catching up, then stay put.
-			var rest := _cap_focus() + _shot_dir * behind_lead
+				_pitch = follow_pitch_deg
+				_yaw = _heading_yaw()
+				size = follow_size
+		Phase.HOLD:
+			var rest := _cap_focus() + _heading * follow_lead
 			_focus = _focus.lerp(rest, 1.0 - exp(-follow_speed * delta))
 			if _phase_time >= settled_hold_time:
-				phase = Phase.PULL_OUT
-				_phase_time = 0.0
-		Phase.PULL_OUT, Phase.IDLE:
-			var e := 1.0 - exp(-pull_out_speed * delta)
+				_set_phase(Phase.RETURN)
+		Phase.RETURN:
+			var e := 1.0 - exp(-return_speed * delta)
 			_focus = _focus.lerp(yard_center, e)
 			_pitch = lerpf(_pitch, pitch_deg, e)
 			_yaw = rad_to_deg(lerp_angle(deg_to_rad(_yaw), deg_to_rad(yaw_deg), e))
 			size = lerpf(size, _default_size, e)
-			if phase == Phase.PULL_OUT and absf(size - _default_size) < 0.01 and absf(_pitch - pitch_deg) < 0.05:
-				phase = Phase.IDLE
+			if absf(size - _default_size) < 0.01 and absf(_pitch - pitch_deg) < 0.05 and absf(angle_difference(deg_to_rad(_yaw), deg_to_rad(yaw_deg))) < 0.002:
+				_focus = yard_center
+				_pitch = pitch_deg
+				_yaw = yaw_deg
+				size = _default_size
+				_set_phase(Phase.OVERHEAD)
+		Phase.OVERHEAD:
+			size = _default_size
 	_place()
+
+
+func _blend_to(target_focus: Vector3, target_pitch: float, target_yaw: float, target_size: float, time: float) -> void:
+	var k := smoothstep(0.0, 1.0, clampf(_phase_time / maxf(time, 0.001), 0.0, 1.0))
+	_focus = _from_focus.lerp(target_focus, k)
+	_pitch = lerpf(_from_pitch, target_pitch, k)
+	_yaw = rad_to_deg(lerp_angle(deg_to_rad(_from_yaw), deg_to_rad(target_yaw), k))
+	size = lerpf(_from_size, target_size, k)
+
+
+## Yaw that makes the camera look along _heading (camera forward at yaw 0 is -Z).
+func _heading_yaw() -> float:
+	return rad_to_deg(atan2(-_heading.x, -_heading.z))
 
 
 func _cap_focus() -> Vector3:

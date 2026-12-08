@@ -41,6 +41,10 @@ text = "Cap: Light"
 layout_mode = 2
 text = "Debug shot"
 
+[node name="CameraMotion" type="Button" parent="Margin/Layout/Buttons"]
+layout_mode = 2
+text = "Camera: Moving"
+
 [node name="PowerBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 size_flags_horizontal = 4

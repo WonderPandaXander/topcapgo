@@ -14,6 +14,7 @@ var _pending_debug_ticks: int = -1
 @onready var cap: CapPhysics = $Cap
 @onready var flick: FlickInput = $FlickInput
 @onready var hud: Hud = $Hud
+@onready var camera: CameraController = $Camera
 
 
 func _ready() -> void:
@@ -25,12 +26,21 @@ func _ready() -> void:
 	hud.toggle_type_pressed.connect(_on_toggle_type)
 	hud.debug_shot_pressed.connect(_on_debug_shot)
 	flick.aim_changed.connect(hud.show_power)
+	hud.camera_motion_pressed.connect(_on_camera_motion)
 	hud.set_type_label(cap.cap_type.display_name)
+	hud.set_camera_motion_label(camera.motion_enabled)
+
+
+func _on_camera_motion() -> void:
+	flick.cancel()
+	camera.set_motion_enabled(not camera.motion_enabled)
+	hud.set_camera_motion_label(camera.motion_enabled)
 
 
 func _on_reset() -> void:
 	flick.cancel()
 	_pending_debug_ticks = -1
+	camera.exit_aim_view()
 	cap.reset_to(reset_spawn)
 
 
@@ -44,6 +54,7 @@ func _on_toggle_type() -> void:
 
 func _on_debug_shot() -> void:
 	flick.cancel()
+	camera.exit_aim_view()
 	cap.reset_to(tuning.debug_spawn)
 	_pending_debug_ticks = debug_shot_delay_ticks
 

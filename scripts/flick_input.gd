@@ -53,7 +53,22 @@ func _try_begin(index: int, screen_pos: Vector2) -> void:
 	if aiming or not _cap.is_settled() or _is_over_ui(screen_pos):
 		return
 	var cap_screen := _camera.unproject_position(_cap.global_position)
-	if screen_pos.distance_to(cap_screen) > tuning.hit_radius_px:
+	var on_cap := screen_pos.distance_to(cap_screen) <= tuning.hit_radius_px
+	# Tap-then-pull when the camera moves: the first tap on the cap glides the camera behind it,
+	# a tap anywhere else in that view goes back to bird's-eye. Aiming starts once the camera has arrived,
+	# so the view never moves under a dragging finger.
+	var cam := _camera as CameraController
+	if cam != null and cam.motion_enabled:
+		if cam.phase != CameraController.Phase.AIM:
+			if on_cap and cam.phase == CameraController.Phase.OVERHEAD:
+				cam.enter_aim_view()
+			return
+		if not on_cap:
+			cam.exit_aim_view()
+			return
+		if not cam.is_aim_view_ready():
+			return
+	elif not on_cap:
 		return
 	aiming = true
 	_touch_index = index

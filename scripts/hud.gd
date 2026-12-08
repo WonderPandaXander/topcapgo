@@ -5,6 +5,7 @@ extends CanvasLayer
 signal reset_pressed
 signal toggle_type_pressed
 signal debug_shot_pressed
+signal camera_motion_pressed
 
 @export var min_margin: float = 16.0
 @export var button_size: Vector2 = Vector2(180.0, 88.0)  ## >= 44 pt on device
@@ -18,13 +19,14 @@ var readout_text: String = ""
 @onready var _reset: Button = $Margin/Layout/Buttons/Reset
 @onready var _toggle: Button = $Margin/Layout/Buttons/ToggleType
 @onready var _debug: Button = $Margin/Layout/Buttons/DebugShot
+@onready var _camera_motion: Button = $Margin/Layout/Buttons/CameraMotion
 @onready var _power_box: VBoxContainer = $Margin/PowerBox
 @onready var _power_bar: ProgressBar = $Margin/PowerBox/PowerBar
 @onready var _power_label: Label = $Margin/PowerBox/PowerLabel
 
 
 func _ready() -> void:
-	for b in [_reset, _toggle, _debug]:
+	for b in [_reset, _toggle, _debug, _camera_motion]:
 		var button := b as Button
 		button.custom_minimum_size = button_size
 		button.add_theme_font_size_override("font_size", font_size)
@@ -39,6 +41,7 @@ func _ready() -> void:
 	_reset.pressed.connect(func() -> void: reset_pressed.emit())
 	_toggle.pressed.connect(func() -> void: toggle_type_pressed.emit())
 	_debug.pressed.connect(func() -> void: debug_shot_pressed.emit())
+	_camera_motion.pressed.connect(func() -> void: camera_motion_pressed.emit())
 	_power_box.visible = false
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
@@ -46,6 +49,10 @@ func _ready() -> void:
 
 func set_type_label(type_name: String) -> void:
 	_toggle.text = "Cap: %s" % type_name
+
+
+func set_camera_motion_label(moving: bool) -> void:
+	_camera_motion.text = "Camera: Moving" if moving else "Camera: Still"
 
 
 func set_readout(text: String) -> void:
