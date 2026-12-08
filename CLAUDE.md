@@ -6,11 +6,11 @@ Players flick caps to a hole to become the Killer, then hunt the other caps. Las
 
 ## Read before working
 - `docs/MILESTONES.md` — what we're building, in order. **Work only on the current milestone.**
-- `docs/M1_SPEC.md` — the spec for the current milestone.
+- `docs/M2_SPEC.md` — the spec for the current milestone (`docs/M1_SPEC.md` for M1, which is done).
 - `docs/GAME_RULES.md` — confirmed rules. Read it, but don't implement rules beyond the current milestone.
 
-**Current milestone: M1 (physics sandbox).** Don't build turns, AI, the Killer system, multiple yards, menus,
-progression or multiplayer until the creator says M1 feels right on a real iPhone.
+**Current milestone: M2 (Concrete Alley + hole).** M1 is signed off. Don't build turns, AI, the Killer system, more caps,
+more yards, menus, progression or multiplayer until the creator says M2 plays right on a real iPhone.
 
 ## Environment
 - Developer machine: macOS with Xcode. The creator has already shipped an iOS app, so signing is set up.
@@ -25,7 +25,7 @@ $GODOT --headless --path . --import
 # If --import isn't supported by this version:
 $GODOT --headless --path . --editor --quit
 
-# Run the repeatable shot harness (M1)
+# Run the repeatable shot harness (M1 + M2)
 $GODOT --headless --path . res://tests/shot_harness.tscn
 ```
 Fix every parse error and warning before you report a task as done.

@@ -1,21 +1,22 @@
 # TOPCAPGO
 
 A true-3D, landscape, touch-first iPhone game about flicking bottle caps, based on Sqobhingo, a Zimbabwean
-childhood game. Built in Godot 4 with GDScript. **Current milestone: M1, the physics sandbox** (see `docs/MILESTONES.md`).
+childhood game. Built in Godot 4 with GDScript. **Current milestone: M2, Concrete Alley and the hole** (see `docs/MILESTONES.md` and `docs/M2_SPEC.md`). M1 is done.
 
 ## Versions
 - Godot **4.7.2.stable.official.ed1daf0bf** (Mobile renderer). On this Mac the binary is
   `/Users/user/Downloads/Godot.app/Contents/MacOS/Godot`, not `/Applications`. Moving Godot.app to `/Applications` is fine.
 - Xcode 26.6.
-- 3D physics: **Godot Physics** (`GodotPhysics3D`), 120 ticks/s. Jolt was tried and failed the repeatability check;
-  see `docs/PLAYTEST_LOG.md`.
+- 3D physics: **Godot Physics** (`GodotPhysics3D`), 120 ticks/s, contact max allowed penetration 0.001. Jolt was tried
+  and failed the repeatability check; see `docs/PLAYTEST_LOG.md`.
 
 ```bash
 export GODOT=/Users/user/Downloads/Godot.app/Contents/MacOS/Godot
 ```
 
 ## World scale
-1 unit is about 10 cm. The yard is 14 x 8 units. The cap is radius 0.25, height 0.08 (provisional; a real cap is smaller,
+1 unit is about 10 cm. Concrete Alley is 16 x 10 units inside its edge line (the M1 sandbox yard is 14 x 8).
+The hole is radius 0.45 at the pit wall and 0.49 at floor level. The cap is radius 0.25, height 0.08 (provisional; a real cap is smaller,
 but this scale keeps the physics stable and the cap readable). Gravity is Godot's default 9.8 units/s².
 
 ## Run in the editor
@@ -27,20 +28,30 @@ but this scale keeps the physics stable and the cap readable). Gravity is Godot'
    - **Zoom:** pinch on the phone; mouse wheel or trackpad pinch in the editor. Zooming out rises towards bird's-eye.
    - **Shoot:** press the **power meter** on the left, drag it down, let go. A tiny pull cancels.
    - The camera only moves by itself during a shot, to follow the cap.
-4. Buttons: **Reset** puts the cap back at the start, **Cap: Light/Heavy** swaps the type in place (only when the cap is still),
-   **Debug shot** fires the same fixed shot every time from `debug_spawn`.
+4. Buttons: **Reset** puts the cap back at the current start and starts a new run, **Cap: Light/Heavy** swaps the type in
+   place (only when the cap is still), **Start N** moves to the next of the 4 start spots, **Debug shot** fires the same
+   fixed shot every time from `debug_spawn`.
+5. Get the cap into the hole in the middle of the brick court. A banner says how many shots it took and the meter locks
+   until Reset. A cap that stops past the white edge line goes back to the nearest free spot on the edge.
+   The readout shows the run: shots, near misses on the lip and outs.
 
 ## Tests
 ```bash
 # Parse/import everything (should print no errors)
 $GODOT --headless --path . --import
 
-# M1 shot harness: 2 caps x (low, mid, max, max-into-wall) x 30 shots. Exit 0 = pass, 1 = fail.
-# Writes tests/results/m1_harness.csv
+# Shot harness, M1 + M2 (about 25 s). Exit 0 = pass, 1 = fail. Writes tests/results/m1_harness.csv and m2_harness.csv
+#   M1: 2 caps x (low, mid, max, max-into-wall) x 30 shots in the sandbox yard (checks 1-5)
+#   M2: surfaces, hole capture, fast pass-over, out of bounds, routes, and the no-one-shot sweep (checks 6-11)
 $GODOT --headless --path . res://tests/shot_harness.tscn
+# Quicker sweep while tuning (every 10 degrees instead of 2.5)
+$GODOT --headless --path . res://tests/shot_harness.tscn -- --sweep-step=10
 
-# Input smoke test: drives main.tscn with synthetic touches/mouse (orbit, tilt, pinch, power meter, shot follow, swap, reset, debug shot)
+# Input smoke test: drives main.tscn with synthetic touches/mouse (orbit, tilt, pinch, power meter, shot follow, swap, reset,
+# debug shot, start spots, hole banner and meter lock, out-of-bounds placement)
 $GODOT --headless --path . res://tests/input_smoke.tscn
+# Same, windowed, saving screenshots to tests/results/
+$GODOT --path . res://tests/input_smoke.tscn -- --screenshot
 ```
 To compare physics engines without editing `project.godot`, put an `override.cfg` in the project root containing
 `[physics]` and `3d/physics_engine="Jolt Physics"`, run the harness, then delete the file.
@@ -53,9 +64,12 @@ Everything you'd tweak by feel lives in resources or exported variables, editabl
 | Light / heavy caps: mass, friction, bounce, linear & angular damping, colour, coin colour (`insert_color`) | `config/caps/light.tres`, `config/caps/heavy.tres` |
 | Shot: power meter dead zone, min/max impulse, power curve, aim line & guide look, debug shot | `config/flick_tuning.tres` |
 | Power meter travel and colours | exported on `PowerMeter` in `scenes/ui/hud.tscn` (`scripts/power_meter.gd`) |
-| Cap size, settle speed/time, max settle time | exported on `scenes/actors/bottle_cap.tscn` (`scripts/cap_physics.gd`) |
+| Cap size, settle speed/time, max settle time, fall limit | exported on `scenes/actors/bottle_cap.tscn` (`scripts/cap_physics.gd`) |
+| Hole: radius, pit depth, lip bevel, capture depth, capture speed, footprint tolerance, look | `config/hole.tres` |
+| Surfaces: extra damping (grip) and look for smooth concrete, rough concrete, sand, out-of-bounds gravel | `config/surfaces/*.tres` |
 | Camera: field of view, zoom distances, pitch at closest/farthest zoom, tilt range, look-ahead, touch sensitivity (orbit, tilt, pinch, wheel), follow speed | exported on the Camera node in `scenes/main.tscn` (`scripts/camera_controller.gd`) |
-| Yard size, wall sizes, floor/wall friction and bounce, concrete look | exported on `scenes/yard.tscn` (`scripts/yard.gd`) |
+| Yard size, floor/wall friction and bounce, apron width, out margin, edge padding | exported on the yard root in `scenes/yards/concrete_alley.tscn` (`scripts/yard.gd`) |
+| Arena layout: walls and crates (`Block`, size + colour), start spots (`StartZone`), sand/rough patches (`SurfaceZone`), the hole | child nodes of `scenes/yards/concrete_alley.tscn`: move them in the editor |
 | Harness thresholds, power levels, spawns | exported on `tests/shot_harness.tscn` |
 
 After changing a cap or flick value, rerun the harness. Check 5 needs light and heavy at least 15 % apart.
@@ -84,12 +98,14 @@ Build DerivedData outside the Desktop folder for the same signing reason. Manual
 
 ## Layout
 ```
-scenes/main.tscn              sandbox: yard, cap, camera, flick input, HUD, light
-scenes/yard.tscn              floor (thick box), perimeter walls, inner wall, procedural concrete
+scenes/main.tscn              Concrete Alley, cap, camera, flick input, HUD, light
+scenes/yards/concrete_alley.tscn  M2 arena: hole court, cover, bank walls, 4 start spots, rough and sand patches
+scenes/yards/sandbox_yard.tscn    M1 walled yard, kept for the M1 harness checks
 scenes/actors/bottle_cap.tscn RigidBody3D cap: cylinder collider + crown mesh built in code
 scenes/ui/hud.tscn            buttons, power meter, debug readout, safe-area margins
-scripts/                      cap_physics, cap_visual, cap_type, flick_input, flick_tuning, camera_controller, hud, yard, main
-config/                       cap types and flick tuning (.tres)
+scripts/                      cap_physics, cap_visual, cap_type, flick_input, flick_tuning, camera_controller, hud, main,
+                              yard, block, hole, hole_config, surface_zone, surface_type, start_zone, procedural_textures
+config/                       cap types, flick tuning, hole, surfaces (.tres)
 tests/                        shot harness, input smoke test, results/
-docs/                         milestones, M1 spec, game rules, playtest log
+docs/                         milestones, M1 and M2 specs, game rules, playtest log
 ```

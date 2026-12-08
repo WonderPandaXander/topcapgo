@@ -637,3 +637,160 @@ Windowed run saved `tests/results/m1_start_view.png`, `m1_zoomed_out.png`, `m1_c
 - **Creator confirmed M1 is done** on 2026-12-08, after the coordinator summarised: all tests pass, it runs on the
   iPhone, and the feel is right.
 - Still open for later tuning on device: camera swing speed, power meter size, and how small the cap looks when zoomed out.
+
+## M2 — Concrete Alley + hole: automated runs (Claude Code, 2026-12-08)
+
+Built from the M2 section of `docs/MILESTONES.md`; what was built and why is in `docs/M2_SPEC.md`.
+**Not yet played on the iPhone.**
+
+### How the hole got here (failed attempts, for the record)
+1. Ring of rotated boxes round the opening: caps that slowed near the hole stopped dead about 0.6 from its centre.
+   The boxes' outer faces were buried under the floor slab and caught the cap's bottom edge.
+2. Convex pieces instead of boxes: same stop at the edge of the hole's square gap.
+3. One triangle mesh for the gap: fixed medium and fast shots, but slow caps still caught at the gap's edge.
+   Cause: with `contact_max_allowed_penetration` 0.01 a cap sat 1 cm into the floor. At 0.001 the slow shots roll on
+   smoothly. Kept: triangle mesh + 0.001.
+4. Lip bevel: tried 0.04 to 0.08 deep and up to 0.12 wide. Deeper bevels let caps slip in from further out without
+   getting the heavy cap to skim. Kept 0.04 x 0.04.
+
+### Headless import
+`$GODOT --headless --path . --import` exit 0, no errors or warnings.
+
+### Shot harness (M1 + M2): PASS, exit 0, 22 s wall time
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TOPCAPGO shot harness (M1 + M2) | Godot 4.7.2-stable (official) | physics engine: GodotPhysics3D | 120 Hz
+M1: 240 shots (8 cases x 30). M2: 11624 shots + 16 placed caps, in 391 yard copies...
+Physics time 3.2 s, 389 ticks
+== M1: sandbox yard ==
+cap    power           impulse  mean_dist   std_dist   mean_set    max_set   max_tilt  timeouts tunnels guide_pred  max_spin  rebound
+-------------------------------------------------------------------------------------------------------------------------------------
+Light  low                0.96      0.246     0.0003       0.75       0.75      0.000         0       0      0.241      0.66        -
+Light  mid                3.04      2.142     0.0001       1.63       1.63      0.000         0       0      2.096      1.71        -
+Light  max                8.00     10.919     0.0002       2.99       2.99      0.000         0       0     10.811      4.86        -
+Light  max_into_wall      8.00      0.237     0.0002       1.97       1.97      0.000         0       0     10.811      1.79    0.483
+Heavy  low                0.96      0.084     0.0002       0.53       0.53      0.000         0       0      0.084      0.43        -
+Heavy  mid                3.04      0.773     0.0003       0.99       0.99      0.000         0       0      0.760      1.10        -
+Heavy  max                8.00      4.159     0.0008       1.76       1.77      0.000         0       0      4.109      3.64        -
+Heavy  max_into_wall      8.00      2.336     0.0003       1.25       1.25      0.000         0       0      4.109      3.23    0.385
+(guide_pred = dotted-guide estimate in units; max_spin = peak |spin| rad/s;
+ rebound = wall shots only, speed back off the wall / speed into it. Info only, not checks)
+[PASS] 1. every shot settles before max_settle_time (M1 timeouts: 0, M2 timeouts: 0)
+[PASS] 2. max_tilt_deg < 2.0 (M1 worst: 0.000, M2 worst: 0.000)
+[PASS] 3. stddev_distance < 3% of mean
+[PASS] 4. no shot ends up past a wall (tunnels: 0)
+[PASS] 5. light vs heavy differ >= 15% at equal impulse: low=65.8% mid=63.9% max=61.9%
+== M2: Concrete Alley ==
+Surfaces (power 0.50, same lane):
+  Light   smooth concrete 2.142  rough concrete 1.483  sand 0.832
+  Heavy   smooth concrete 0.773  rough concrete 0.618  sand 0.407
+[PASS] 6. each surface stops the same shot >= 10% shorter: smooth > rough > sand
+Hole capture:
+  [ok] gentle   Light  stop 0.0 past centre       captured=true lip=true end y=-0.122
+  [ok] gentle   Light  stop 0.5 past centre       captured=true lip=true end y=-0.122
+  [ok] graze    Light  offset 0.40, stop 0.0 past captured=false lip=true end y=0.038
+  [ok] graze    Light  offset 0.40, stop 0.5 past captured=false lip=true end y=0.039
+  [ok] lip_rest Light  rest 0.38 from centre      captured=false lip=false end y=0.038
+  [ok] lip_rest Light  rest 0.45 from centre      captured=false lip=false end y=0.039
+  [ok] gentle   Heavy  stop 0.0 past centre       captured=true lip=true end y=-0.122
+  [ok] gentle   Heavy  stop 0.5 past centre       captured=true lip=true end y=-0.122
+  [ok] graze    Heavy  offset 0.40, stop 0.0 past captured=false lip=true end y=0.038
+  [ok] graze    Heavy  offset 0.40, stop 0.5 past captured=false lip=true end y=0.039
+  [ok] lip_rest Heavy  rest 0.38 from centre      captured=false lip=false end y=0.038
+  [ok] lip_rest Heavy  rest 0.45 from centre      captured=false lip=false end y=0.039
+  Lip scan (cap at rest, centre this far from the hole centre):  0.24 falls in  0.27 falls in  0.30 falls in  0.33 falls in  0.36 holds  0.39 holds  (info)
+[PASS] 7. dead-centre shots are IN; near misses on the lip (grazing or resting) are NOT
+Pass over the hole from 1.2 away (first pass only; later rebounds inside the court are info):
+  Light   p0.3 short  p0.4 IN  p0.5 IN  p0.6 IN  p0.7 IN  p0.8 IN  p0.9 IN  p1.0 over
+  Heavy   p0.3 short  p0.4 short  p0.5 short  p0.6 IN  p0.7 IN  p0.8 IN  p0.9 IN  p1.0 IN
+[PASS] 8. a fast pass (Light cap, max power) skims over the hole and is NOT captured
+Out of bounds:
+  [ok] Light  north edge, power 0.7          out=true placed at (2.99, -4.73) y=0.039 on_edge=true near=true
+  [ok] Light  north edge, power 1.0          out=true placed at (2.99, -4.73) y=0.039 on_edge=true near=true
+  [ok] Light  corner, max                    out=true placed at (7.73, 4.73) y=0.039 on_edge=true near=true
+  [ok] Light  off the world, from the apron  out=true placed at (7.73, -0.01) y=0.039 on_edge=true near=true
+  [ok] Heavy  north edge, power 0.7          out=true placed at (2.99, -4.73) y=0.039 on_edge=true near=true
+  [ok] Heavy  north edge, power 1.0          out=true placed at (2.99, -4.73) y=0.039 on_edge=true near=true
+  [ok] Heavy  corner, max                    out=true placed at (7.73, 4.73) y=0.039 on_edge=true near=true
+  [ok] Heavy  off the world, from the apron  out=true placed at (7.73, -0.01) y=0.039 on_edge=true near=true
+  [ok] Light  nearest spot blocked           out=true placed at (0.90, -4.73) y=0.039 on_edge=true near=true
+  [ok] Heavy  nearest spot blocked           out=true placed at (0.90, -4.73) y=0.039 on_edge=true near=true
+[PASS] 9. caps that leave are placed at the nearest legal edge spot after settling (no rebound, shot counts)
+Routes into the hole court (ends inside the court, any power):
+  east   8/16 shots end inside
+  south  8/16 shots end inside
+  west   8/16 shots end inside
+  north  8/16 shots end inside
+[PASS] 10. at least 2 routes into the hole court (open: 4)
+No one-shot sweep: 11520 shots (4 starts x 144 angles every 2.5 deg x 10 powers x 2 caps)
+  captured 0 | touched the lip 0 | ended inside the court 0 | went out 3198
+[PASS] 11. no one-shot hole from any start (captures: 0 of 11520)
+HARNESS PASS
+```
+
+### Input smoke test: PASS, exit 0 (M1 checks plus the M2 ones at the end)
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Input smoke test | viewport (1280.0, 1280.0) | physics GodotPhysics3D
+[PASS] camera is a perspective (3D) view
+[PASS] camera starts behind the cap, facing the yard centre
+[PASS] aim line is shown from the cap
+[PASS] dragging 100 px right swings the aim 25 degrees right (-25.0)
+[PASS] dragging down tilts the camera (0.0 -> 7.2)
+[PASS] pinching apart zooms in (0.45 -> 0.00)
+[PASS] pinching together zooms out (0.00 -> 0.61)
+[PASS] mouse wheel zooms (editor)
+[PASS] touches on the power meter don't swing the camera
+[PASS] pressing the power meter starts charging
+[PASS] dragging the meter half way gives half power (0.50)
+[PASS] power arrow and guide show while charging
+[PASS] camera doesn't move while charging
+[PASS] letting go of the meter fires the shot
+[PASS] power meter is locked while the cap moves
+[PASS] camera auto-pans with the moving cap
+[PASS] camera never turns by itself during the shot
+[PASS] cap travelled along the aim (moved (1.842713, 0.0, -0.161165), 1.85)
+[PASS] camera ends on the stopped cap (on screen at (640.0, 924.6323))
+[PASS] power meter unlocks once the cap stops
+[PASS] a tiny meter pull does not shoot
+[PASS] toggle swaps cap type (Light -> Heavy)
+[PASS] swap keeps position
+[PASS] swap applies mass
+[PASS] reset returns cap to spawn
+[PASS] reset faces the camera back at the yard centre
+[PASS] debug shot fires (1)
+[PASS] debug shot fires (2)
+[PASS] debug shot repeats (1.260 vs 1.260)
+HUD readout:
+Cap: Heavy (ready) on smooth concrete
+Run: 1 shot | lip misses 0 | outs 0
+Last impulse: 4.00
+Last distance: 1.26 u (13 cm)
+Peak speed: 3.15 u/s
+Settle time: 1.17 s
+FPS: 145
+[PASS] Start button moves the cap to start 2
+[PASS] camera faces the hole from the new start
+[PASS] a slow shot over the hole drops in (in_hole)
+[PASS] hole banner shows (IN THE HOLE in 1 shot)
+[PASS] power meter is locked once the cap is in the hole
+[PASS] readout counts the shots this run
+[PASS] Reset starts a new run and unlocks the meter
+[PASS] cap that left is placed back on the edge (at 2.99, -4.73)
+[PASS] the out shot still counts (shots 1, outs 1)
+[PASS] out banner shows (OUT - back to the edge)
+HUD readout:
+Cap: Heavy (ready) on smooth concrete
+Run: 1 shot | lip misses 0 | outs 1 | out: placed at the edge
+Last impulse: 6.00
+Last distance: 1.35 u (13 cm)
+Peak speed: 4.77 u/s
+Settle time: 0.89 s
+FPS: 145
+INPUT SMOKE PASS
+```
+Windowed run (`-- --screenshot`) saved `tests/results/m2_alley_overview.png` and `tests/results/m2_in_hole.png`
+along with the M1 screenshots.
+
+## M2 — iPhone test (creator)
+- Not yet played. Feel notes go here.
