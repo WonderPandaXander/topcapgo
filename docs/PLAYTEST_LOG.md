@@ -1,0 +1,121 @@
+# TOPCAPGO playtest log
+
+## M1 — automated runs (Claude Code, 2026-12-08)
+
+Machine: the creator's Mac, Godot 4.7.2.stable.official.ed1daf0bf, Xcode 26.6.
+These are machine results only. **Nothing here has been run on an iPhone, the iOS Simulator or TestFlight yet.**
+
+### Headless import
+`$GODOT --headless --path . --import` exit code 0, 0 lines containing "error" or "warning" (run after deleting `.godot/imported`).
+
+### Shot harness, Godot Physics (the engine the project now uses): PASS, exit 0
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TOPCAPGO M1 shot harness | Godot 4.7.2-stable (official) | physics engine: GodotPhysics3D | 120 Hz
+Firing 240 shots (8 cases x 30)...
+cap    power           impulse  mean_dist   std_dist   mean_set    max_set   max_tilt  timeouts tunnels guide_pred  max_spin
+----------------------------------------------------------------------------------------------------------------------------
+Light  low                0.96      0.172     0.0000       0.68       0.68      0.000         0       0      0.169      0.56
+Light  mid                3.04      1.544     0.0002       1.44       1.44      0.000         0       0      1.508      1.48
+Light  max                8.00      8.118     0.0000       2.68       2.68      0.000         0       0      8.046      4.04
+Light  max_into_wall      8.00      1.219     0.0000       1.77       1.77      0.000         0       0      8.046      1.70
+Heavy  low                0.96      0.084     0.0002       0.54       0.54      0.000         0       0      0.084      0.43
+Heavy  mid                3.04      0.773     0.0002       1.00       1.00      0.000         0       0      0.760      1.10
+Heavy  max                8.00      4.160     0.0001       1.77       1.77      0.000         0       0      4.109      3.64
+Heavy  max_into_wall      8.00      2.385     0.0002       1.22       1.22      0.000         0       0      4.109      3.23
+(guide_pred = dotted-guide estimate in units; max_spin = peak |spin| rad/s, info only, not a check)
+Saved tests/results/m1_harness.csv
+[PASS] 1. every shot settles before max_settle_time (timeouts: 0)
+[PASS] 2. max_tilt_deg < 2.0 (worst: 0.000)
+[PASS] 3. stddev_distance < 3% of mean
+[PASS] 4. no shot ends up past a wall (tunnels: 0)
+[PASS] 5. light vs heavy differ >= 15% at equal impulse: low=51.0% mid=49.9% max=48.8%
+HARNESS PASS
+```
+
+### Shot harness, Jolt Physics (for comparison, via a temporary `override.cfg`): FAIL, exit 1
+Same configs and same harness, engine switched with `override.cfg` and then removed.
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TOPCAPGO M1 shot harness | Godot 4.7.2-stable (official) | physics engine: Jolt Physics | 120 Hz
+Firing 240 shots (8 cases x 30)...
+cap    power           impulse  mean_dist   std_dist   mean_set    max_set   max_tilt  timeouts tunnels guide_pred  max_spin
+----------------------------------------------------------------------------------------------------------------------------
+Light  low                0.96      0.187     0.0126       0.75       0.92      0.000         0       0      0.169      1.88
+Light  mid                3.04      1.569     0.0162       1.45       1.51      0.000         0       0      1.508      3.90
+Light  max                8.00      8.048     0.0067       2.60       2.85      0.000         0       0      8.046      2.89
+Light  max_into_wall      8.00      1.260     0.0160       1.70       1.92      0.000         0       0      8.046      2.11
+Heavy  low                0.96      0.092     0.0053       0.57       0.72      0.000         0       0      0.084      1.32
+Heavy  mid                3.04      0.783     0.0162       1.03       1.19      0.000         0       0      0.760      2.45
+Heavy  max                8.00      4.115     0.0046       1.80       1.91      0.000         0       0      4.109      3.59
+Heavy  max_into_wall      8.00      2.374     0.0049       1.24       1.42      0.000         0       0      4.109      2.20
+(guide_pred = dotted-guide estimate in units; max_spin = peak |spin| rad/s, info only, not a check)
+Saved tests/results/m1_harness.csv
+[PASS] 1. every shot settles before max_settle_time (timeouts: 0)
+[PASS] 2. max_tilt_deg < 2.0 (worst: 0.000)
+[FAIL] 3. stddev_distance < 3% of mean; failing: Light/low=6.74% Heavy/low=5.77%
+[PASS] 4. no shot ends up past a wall (tunnels: 0)
+[PASS] 5. light vs heavy differ >= 15% at equal impulse: low=50.7% mid=50.1% max=48.9%
+HARNESS FAIL: check 3 (repeatability)
+```
+
+### Engine decision
+Kept **Godot Physics** (`physics/3d/physics_engine="GodotPhysics3D"`). Both engines pass timeouts, tilt, tunnels and
+light/heavy difference, but Jolt fails repeatability on low-power shots (stddev 5.8 to 6.7 % of mean). The cause is
+spurious spin: a straight shot builds up 1 to 4 rad/s of Y spin from the flat contact, and on Jolt that spin is
+slightly different for each copy of the yard, so short shots wander. In tests, Jolt passed only with very high angular
+damping (30) or with Y rotation locked, and both would kill the "spins like a puck" behaviour in the spec.
+Godot Physics also builds up some spin on straight shots (see `max_spin`), but it is the same every time.
+
+### How the harness runs
+All 240 shots (2 caps x 4 cases x 30) run at once. Each shot gets a fresh cap in its own copy of the yard, placed
+30 units apart in one physics world so copies never touch. Spawn and direction are identical in local coordinates.
+This keeps a run to about 3 seconds instead of ~15 minutes in real time. The near-zero stddev on Godot Physics means
+the physics is repeatable on this machine; real-world variation will come from fingers, not physics.
+`max_into_wall` fires max power straight into the inner wall; a cap ending past the wall or outside the yard counts as a tunnel.
+Check 3 (repeatability) and check 5 (light vs heavy) use the three open-lane cases.
+
+### Input smoke test: PASS, exit 0
+`$GODOT --headless --path . res://tests/input_smoke.tscn` loads the real `main.tscn` and pushes synthetic touch events
+into the viewport. This checks the flick logic, not the mouse-to-touch emulation layer, so a manual click test in the
+editor is still worth doing.
+```
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Input smoke test | viewport (1280.0, 1280.0) | physics GodotPhysics3D
+[PASS] aiming starts when touching near the cap
+[PASS] pull-back gives a valid power (0.56)
+[PASS] aim points away from the pull (dir (1.0, 0.0, 0.000473))
+[PASS] release fires the shot
+[PASS] input locked while the cap moves
+[PASS] cap travelled +X (moved (1.976855, -0.002345, -0.028366), distance 1.98)
+[PASS] drag inside dead zone does not shoot
+[PASS] touch far from cap is ignored
+[PASS] toggle swaps cap type (Light -> Heavy)
+[PASS] swap keeps position
+[PASS] swap applies mass
+[PASS] reset returns cap to spawn
+[PASS] debug shot fires (1)
+[PASS] debug shot fires (2)
+[PASS] debug shot repeats (1.260 vs 1.260)
+HUD readout:
+Cap: Heavy (ready)
+Last impulse: 4.00
+Last distance: 1.26 u (13 cm)
+Peak speed: 3.15 u/s
+Settle time: 1.18 s
+FPS: 145
+INPUT SMOKE PASS
+```
+A windowed run (`-- --screenshot`) saved `tests/results/m1_aiming.png` and `tests/results/m1_after_debug_shot.png`.
+
+## M1 — iPhone feel notes (creator)
+
+Not yet tested on device. Fill this in after playing on the iPhone:
+
+- Device / iOS version:
+- Flick power range (too weak / right / too strong):
+- Light vs heavy feel:
+- Aim arrow and guide readability:
+- Cap size on screen:
+- Camera follow:
+- Does the flick feel right? (yes / no, and what to change):
