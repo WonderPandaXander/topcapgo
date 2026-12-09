@@ -18,7 +18,7 @@ Based on Sqobhingo. **Don't change these quietly.** If something seems wrong, as
    Eliminated caps don't come back when the Killer changes.
 7. The last surviving player wins. Scoring is virtual only, with no wagering. Rubber-band colours may later show
    earned reputation or cosmetics.
-8. A cap flicked out of the yard is placed at the nearest legal edge. It doesn't bounce off an invisible wall,
+8. A cap flicked out of the yard (on a course: off the course) is placed at the nearest legal edge. It doesn't bounce off an invisible wall,
    and the shot still counts.
 9. Caps differ in mass, friction and control. No pay-to-win. The first build has **light** and **heavy** only.
 10. Version 1 is free-for-all. Teammates, magnets, jump shots, an economy and online multiplayer are out of scope.
@@ -34,3 +34,13 @@ Based on Sqobhingo. **Don't change these quietly.** If something seems wrong, as
 ## Elimination attribution (M3)
 Only **direct physical contact between the Killer's cap and another cap during the Killer's own shot** eliminates.
 Secondary knock-ons (Killer hits A, A hits B) **don't** eliminate B. This is a proposed default. Confirm it with the creator before building it.
+
+## Proposed for courses (2026-12-09): NOT confirmed, ask the creator
+The game is moving from one yard to golf-style courses (`docs/COURSE_DESIGN.md`). The confirmed rules above still hold.
+These are proposals only. Don't build any of them until the creator says yes.
+- **Course:** caps start on a tee and race for one destination hole at the far end of a long course.
+- **Hazards (drain, puddle):** a cap that stops in a hazard goes back to where that shot started, and the shot counts.
+  Crossing a hazard at speed is fine.
+- **Par and shot counters:** each player's shots are counted against the course's par. Virtual only (rule 7).
+- **The Killer on a long course:** the Killer starts at the launch spot by the hole and hunts back up the course;
+  runners keep racing for the hole to take the Killer role. Match length gets measured in M5 before any rule changes.

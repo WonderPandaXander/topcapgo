@@ -1,7 +1,7 @@
 # M2 — Concrete Alley + hole
 
-> **Status: built and tested headless (2026-12-08). Not yet played on the iPhone.** The milestone ends when the creator
-> has played it on his iPhone and says the hole feels right. Built from the M2 section of `docs/MILESTONES.md`.
+> **Status: done. Built 2026-12-08, played by the creator on their iPhone 2026-12-09** ("the game plays"; hole should be
+> harder; arena too small and plain). The game then moved to golf-style courses: see `docs/COURSE_DESIGN.md` and `docs/M3_SPEC.md`. Built from the M2 section of `docs/MILESTONES.md`.
 
 **Goal:** one real arena with a hole that takes several shots to reach, where near misses don't count.
 Still one cap, no turns (those come in M3). The pool-style camera and side power meter from M1 are unchanged.

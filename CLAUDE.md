@@ -2,19 +2,23 @@
 
 TOPCAPGO is a true-3D, landscape, touch-first iPhone game built in **Godot 4 (stable) with GDScript**.
 It's a turn-based bottle-cap flicking game based on Sqobhingo, a Zimbabwean childhood game.
-Players flick caps to a hole to become the Killer, then hunt the other caps. Last cap standing wins.
+Players flick caps from a tee across a long, golf-style course to a far-off hole to become the Killer, then hunt the
+other caps. Last cap standing wins.
 
 ## Read before working
 - `docs/MILESTONES.md` — what we're building, in order. **Work only on the current milestone.**
-- `docs/M2_SPEC.md` — the spec for the current milestone (`docs/M1_SPEC.md` for M1, which is done).
+- `docs/COURSE_DESIGN.md` — the golf-style course vision: course layout and length, difficulty, camera, turns.
+- `docs/M3_SPEC.md` — the spec for the current milestone (`docs/M1_SPEC.md`, `docs/M2_SPEC.md` for the done ones).
 - `docs/GAME_RULES.md` — confirmed rules. Read it, but don't implement rules beyond the current milestone.
 
-**Current milestone: M2 (Concrete Alley + hole).** M1 is signed off. Don't build turns, AI, the Killer system, more caps,
-more yards, menus, progression or multiplayer until the creator says M2 plays right on a real iPhone.
+**Current milestone: M3 (greybox test course).** M1 and M2 are done. The course plan is **waiting for the creator's
+sign-off: don't start building M3 until the creator gives it.** Then build only M3: no turns, AI, Killer system, more caps,
+final art, more courses, menus, progression or multiplayer until the creator says M3 plays right on a real iPhone.
+Rules marked "Proposed for courses" in `docs/GAME_RULES.md` need the creator's yes before they're built.
 
 ## Environment
 - Developer machine: macOS with Xcode. The creator has already shipped an iOS app, so signing is set up.
-- Godot binary: usually `/Applications/Godot.app/Contents/MacOS/Godot`. Check it exists, then use it as `$GODOT`.
+- Godot binary: on this Mac `/Users/user/Downloads/Godot.app/Contents/MacOS/Godot` (see README). Check it exists, then use it as `$GODOT`.
   Run `$GODOT --version` and record the exact version in `README.md`.
 - The project was created in the Godot editor with the **Mobile** renderer. Keep it that way.
 
@@ -25,7 +29,7 @@ $GODOT --headless --path . --import
 # If --import isn't supported by this version:
 $GODOT --headless --path . --editor --quit
 
-# Run the repeatable shot harness (M1 + M2)
+# Run the repeatable shot harness (M1 + M2, M3 checks once built)
 $GODOT --headless --path . res://tests/shot_harness.tscn
 ```
 Fix every parse error and warning before you report a task as done.
@@ -35,7 +39,8 @@ Fix every parse error and warning before you report a task as done.
 - **Report honestly.** Say exactly what you ran and what it printed. Don't claim anything works on iPhone,
   in the simulator or on TestFlight unless it was actually built and run there. "Not yet tested on device" is a fine answer.
 - Use physics, not position hacks. Caps move only through RigidBody3D impulses. The only teleports allowed are:
-  reset, out-of-bounds edge placement (M2) and the Killer launch spot (M3).
+  reset, out-of-bounds edge placement (M2), hazard return to the shot's start (M3, if confirmed) and the Killer
+  launch spot (M5).
 - Every tunable number (mass, friction, damping, impulse range, settle thresholds, camera angle) goes in a
   `Resource` (`.tres`) or an exported variable. No magic numbers buried in logic.
 - All art comes from code or built-in Godot meshes and materials (CylinderMesh, BoxMesh, CSG, ArrayMesh).
@@ -45,5 +50,5 @@ Fix every parse error and warning before you report a task as done.
 
 ## Conventions
 - snake_case files, PascalCase `class_name`s, typed GDScript (`var speed: float`).
-- Scenes in `scenes/`, scripts in `scripts/`, config resources in `config/`, tests in `tests/`.
+- Scenes in `scenes/` (courses in `scenes/courses/`), scripts in `scripts/`, config resources in `config/`, tests in `tests/`.
 - `.godot/` and export output stay out of git.

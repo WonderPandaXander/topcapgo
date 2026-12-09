@@ -793,4 +793,7 @@ Windowed run (`-- --screenshot`) saved `tests/results/m2_alley_overview.png` and
 along with the M1 screenshots.
 
 ## M2 — iPhone test (creator)
-- Not yet played. Feel notes go here.
+- 2026-12-09: played on the iPhone. "The game plays." Hole at about 3 shots is not too hard; it should be harder.
+- The playground and obstacles look very basic and still ugly.
+- Vision change: not one fixed arena, but like golf, travelling to a destination across a much larger arena.
+  This led to `docs/COURSE_DESIGN.md` and the revised milestones (M3 greybox course, M4 art pass).

@@ -1,7 +1,9 @@
 # TOPCAPGO
 
 A true-3D, landscape, touch-first iPhone game about flicking bottle caps, based on Sqobhingo, a Zimbabwean
-childhood game. Built in Godot 4 with GDScript. **Current milestone: M2, Concrete Alley and the hole** (see `docs/MILESTONES.md` and `docs/M2_SPEC.md`). M1 is done.
+childhood game. Built in Godot 4 with GDScript. The game is going golf-style: caps travel from a tee across a long course
+to a far-off hole (`docs/COURSE_DESIGN.md`). **Next milestone: M3, a greybox test course** (`docs/MILESTONES.md`,
+`docs/M3_SPEC.md`), waiting for the creator's sign-off. M1 and M2 are done; what's playable today is M2's Concrete Alley.
 
 ## Versions
 - Godot **4.7.2.stable.official.ed1daf0bf** (Mobile renderer). On this Mac the binary is
@@ -107,5 +109,5 @@ scripts/                      cap_physics, cap_visual, cap_type, flick_input, fl
                               yard, block, hole, hole_config, surface_zone, surface_type, start_zone, procedural_textures
 config/                       cap types, flick tuning, hole, surfaces (.tres)
 tests/                        shot harness, input smoke test, results/
-docs/                         milestones, M1 and M2 specs, game rules, playtest log
+docs/                         milestones, course design, M1-M3 specs, game rules, playtest log
 ```
