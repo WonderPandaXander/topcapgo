@@ -1,9 +1,9 @@
 # TOPCAPGO
 
-A true-3D, landscape, touch-first iPhone game about flicking bottle caps, based on Sqobhingo, a Zimbabwean
-childhood game. Built in Godot 4 with GDScript. The game is going golf-style: caps travel from a tee across a long course
-to a far-off hole (`docs/COURSE_DESIGN.md`). **Next milestone: M3, a greybox test course** (`docs/MILESTONES.md`,
-`docs/M3_SPEC.md`), waiting for the creator's sign-off. M1 and M2 are done; what's playable today is M2's Concrete Alley.
+**Codex · 10 December 2026 · Back Gate Bend**
+Four-player landscape pass-and-play. Open project.godot and press F5. Drag across the yard to aim, pinch to zoom and pull the left meter down to shoot. Map shows the full yard. Tap Cap to change weight. Reach the hole on your turn for the Killer title and one bonus. Only direct hits by the Killer during their shot eliminate. Last cap wins.
+
+The current match starts in `scenes/back_gate_match.tscn`. The original Concrete Alley solo scene and tests remain available. Run the new integration test with `$GODOT --headless --path . --fixed-fps 60 res://tests/back_gate_match.tscn`. See docs/PLAYTEST_LOG.md for the Codex test record.
 
 ## Versions
 - Godot **4.7.2.stable.official.ed1daf0bf** (Mobile renderer). On this Mac the binary is
@@ -21,9 +21,9 @@ export GODOT=/Users/user/Downloads/Godot.app/Contents/MacOS/Godot
 The hole is radius 0.45 at the pit wall and 0.49 at floor level. The cap is radius 0.25, height 0.08 (provisional; a real cap is smaller,
 but this scale keeps the physics stable and the cap readable). Gravity is Godot's default 9.8 units/s².
 
-## Run in the editor
+## Solo comparison in the editor
 1. Open Godot, Import, pick this folder's `project.godot`.
-2. Press Play (F5). `scenes/main.tscn` is the main scene.
+2. Open `scenes/main.tscn` and press F6 to play Concrete Alley.
 3. Controls (pool-style). The mouse acts as a finger (`emulate_touch_from_mouse` is on).
    - **Drag** anywhere on the arena: left/right swings the camera round your cap, and where it looks is your aim.
      Up/down tilts the camera.

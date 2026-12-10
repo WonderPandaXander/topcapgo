@@ -1,0 +1,272 @@
+extends Node3D
+## Four players sharing a device. RoundRules owns scoring and turn order.
+enum Phase { AIM, MAP, MOVING, RESULT, HANDOFF, WON }
+
+@export var cap_types: Array[CapType]
+@export var result_seconds := 0.52
+@export var event_seconds := 1.35
+@export var handoff_seconds := 0.65
+@export var launch_distance := 1.05
+
+@onready var yard: Yard = $Yard
+@onready var caps: Array[CapPhysics] = [$Cap, $Cap2, $Cap3, $Cap4]
+@onready var camera: CameraController = $Camera
+@onready var overview: Camera3D = $Overview
+@onready var flick: FlickInput = $FlickInput
+@onready var hud: MatchHud = $Interface/Hud
+
+var rules := RoundRules.new()
+var phase := Phase.AIM
+var _contacts: Array[int] = []
+var _captured: Array[int] = []
+var _eliminated: Array[int] = []
+var _quiet_time := 0.0
+var _shot_time := 0.0
+var _remaining := 0.0
+
+
+func _ready() -> void:
+	for i in caps.size():
+		var cap := caps[i]
+		cap.contact_monitor = true
+		cap.max_contacts_reported = 16
+		cap.body_entered.connect(_contact.bind(i))
+		cap.shot_started.connect(_shot_started)
+	hud.swap_pressed.connect(_swap)
+	hud.map_pressed.connect(_toggle_map)
+	hud.rematch_pressed.connect(new_round)
+	hud.meter.charge_started.connect(flick.begin_charge)
+	hud.meter.charge_changed.connect(flick.set_charge)
+	hud.meter.charge_released.connect(_release)
+	flick.aim_changed.connect(hud.show_charge)
+	get_viewport().size_changed.connect(_resize_map)
+	_resize_map()
+	new_round()
+
+
+func _resize_map() -> void:
+	var view := get_viewport().get_visible_rect().size
+	overview.size = maxf(yard.size.y * 1.5, yard.size.x * 1.25 * view.y / view.x)
+
+
+func new_round() -> void:
+	flick.cancel()
+	rules = RoundRules.new()
+	_eliminated.clear()
+	for i in caps.size():
+		var cap := caps[i]
+		cap.freeze = false
+		cap.collision_layer = 2
+		cap.collision_mask = 3
+		cap.visible = true
+		cap.reset_to(yard.starts[i].global_position)
+		_set_type(i, cap_types[0])
+	hud.bind(rules, caps, yard.hole)
+	_focus_player()
+	_begin_aim()
+
+
+func _set_type(index: int, kind: CapType) -> void:
+	caps[index].cap_type = kind
+	var visual := caps[index].get_node("Visual") as CapVisual
+	visual.set_colors(MatchHud.PLAYER_COLORS[index], kind.insert_color)
+
+
+func _swap() -> void:
+	if phase != Phase.AIM or flick.aiming:
+		return
+	var next := (cap_types.find(caps[rules.active].cap_type) + 1) % cap_types.size()
+	_set_type(rules.active, cap_types[next])
+	hud.update_turn()
+
+
+func _toggle_map() -> void:
+	if phase == Phase.MAP:
+		_begin_aim()
+	elif phase == Phase.AIM and not flick.aiming:
+		phase = Phase.MAP
+		_lock()
+		overview.make_current()
+		hud.set_controls(true, true)
+
+
+func _release(power: float) -> void:
+	if phase == Phase.AIM and power > 0:
+		flick.release_charge()
+	else:
+		flick.cancel()
+
+
+func _lock() -> void:
+	flick.cancel()
+	flick.visible = false
+	flick.set_process(false)
+	camera.allow_gestures(false)
+	hud.set_controls(false)
+
+
+func _begin_aim() -> void:
+	phase = Phase.AIM
+	camera.make_current()
+	camera.allow_gestures(true)
+	flick.visible = true
+	flick.set_process(true)
+	hud.fade(0)
+	hud.announce("")
+	hud.set_controls(true)
+
+
+func _focus_player() -> void:
+	var current := caps[rules.active]
+	flick.select_player(current)
+	camera.follow_player(current, _target(current.global_position))
+	hud.update_turn()
+
+
+func _target(pos: Vector3) -> Vector3:
+	if rules.active == rules.killer:
+		var nearest := INF
+		var target := Vector3.ZERO
+		for i in caps.size():
+			if not rules.alive[i] or i == rules.active:
+				continue
+			var distance := pos.distance_squared_to(caps[i].global_position)
+			if distance < nearest:
+				nearest = distance
+				target = caps[i].global_position
+		return target
+	# Start with a view down the next lane. The player can orbit freely.
+	if pos.x < $Yard/Gap.position.x - 0.6:
+		return $Yard/Gap.global_position
+	if pos.x < $Yard/Bend.position.x - 0.5 and pos.z > 0.8:
+		return $Yard/Outer.global_position if pos.z > 4 else $Yard/Bend.global_position
+	if pos.x < $Yard/WestEntry.position.x - 0.4:
+		return $Yard/WestEntry.global_position
+	if pos.z > $Yard/SideEntry.position.z + 0.4:
+		return $Yard/SideEntry.global_position
+	return yard.hole.global_position
+
+
+func _shot_started() -> void:
+	phase = Phase.MOVING
+	_contacts.clear()
+	_captured.clear()
+	_quiet_time = 0
+	_shot_time = 0
+	_lock()
+
+
+func _contact(body: Node, index: int) -> void:
+	if phase != Phase.MOVING or index != rules.active or index != rules.killer:
+		return
+	if not body is CapPhysics:
+		return
+	var other := caps.find(body)
+	if other >= 0 and not _contacts.has(other):
+		_contacts.append(other)
+
+
+func _physics_process(delta: float) -> void:
+	match phase:
+		Phase.MOVING:
+			_track_motion(delta)
+		Phase.RESULT:
+			_remaining -= delta
+			for i in _eliminated:
+				caps[i].visible = int(_remaining * 10) % 2 == 0
+			hud.fade(clampf(1.0 - _remaining / 0.16, 0, 1))
+			if _remaining <= 0:
+				_handoff()
+		Phase.HANDOFF:
+			_remaining -= delta
+			hud.fade(clampf(1.0 - (handoff_seconds - _remaining) / 0.18, 0, 1))
+			if _remaining <= 0:
+				_begin_aim()
+
+
+func _track_motion(delta: float) -> void:
+	_shot_time += delta
+	var quiet := true
+	for i in caps.size():
+		if not rules.alive[i]:
+			continue
+		var cap := caps[i]
+		if yard.hole.is_captured(cap) and not _captured.has(i):
+			_captured.append(i)
+		if yard.has_fallen(cap):
+			continue
+		var velocity := cap.linear_velocity
+		if Vector2(velocity.x, velocity.z).length() >= cap.settle_speed or absf(velocity.y) >= cap.settle_fall_speed:
+			quiet = false
+	_quiet_time = _quiet_time + delta if quiet else 0.0
+	var shooter := caps[rules.active]
+	if shooter.is_shooting:
+		return
+	if _quiet_time >= shooter.settle_time or _shot_time > shooter.max_settle_time:
+		_resolve()
+
+
+func _resolve() -> void:
+	phase = Phase.RESULT
+	var shooter := rules.active
+	_eliminated = rules.finish_shot(_captured.has(shooter), _contacts)
+	var events: Array[String] = []
+	for i in _eliminated:
+		var victim := caps[i]
+		victim.freeze = true
+		victim.collision_layer = 0
+		victim.collision_mask = 0
+		events.append("P%d out" % (i + 1))
+	# Reserve the first clear launch position for the scoring player.
+	if rules.bonus:
+		events.append("P%d becomes Killer" % (shooter + 1))
+		_exit_hole(shooter)
+	for i in caps.size():
+		if not rules.alive[i] or (rules.bonus and i == shooter):
+			continue
+		var cap := caps[i]
+		cap.linear_velocity = Vector3.ZERO
+		cap.angular_velocity = Vector3.ZERO
+		if _captured.has(i) or yard.hole.below_capture_depth(cap) and yard.hole.overlaps_opening(cap):
+			_exit_hole(i)
+			events.append("P%d exits" % (i + 1))
+		elif yard.place_back_if_out(cap):
+			events.append("P%d to edge" % (i + 1))
+	hud.update_turn()
+	hud.announce("  ·  ".join(events))
+	_remaining = result_seconds if events.is_empty() else event_seconds
+
+
+func _exit_hole(index: int) -> void:
+	# All eight positions sit inside the clear centre of the gate court.
+	for step in 8:
+		var offset := Vector3.LEFT.rotated(Vector3.UP, step * TAU / 8.0)
+		var spot := yard.hole.global_position + offset * launch_distance
+		var free := true
+		for i in caps.size():
+			if i == index or not rules.alive[i]:
+				continue
+			var delta := caps[i].global_position - spot
+			if Vector2(delta.x, delta.z).length() < caps[i].radius + caps[index].radius + yard.edge_padding:
+				free = false
+				break
+		if free:
+			caps[index].reset_to(spot)
+			return
+
+
+func _handoff() -> void:
+	for i in _eliminated:
+		caps[i].visible = false
+	_eliminated.clear()
+	_focus_player()
+	if rules.winner() >= 0:
+		phase = Phase.WON
+		hud.fade(0)
+		hud.announce("Player %d wins!" % (rules.winner() + 1))
+		hud.set_controls(false)
+		return
+	phase = Phase.HANDOFF
+	_remaining = handoff_seconds
+	var action := "bonus shot" if rules.bonus else "your turn"
+	hud.announce("Player %d   /   %s" % [rules.active + 1, action])

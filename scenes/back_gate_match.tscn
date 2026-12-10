@@ -1,0 +1,75 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/back_gate_match.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/yards/back_gate_bend.tscn" id="2_yard"]
+[ext_resource type="PackedScene" path="res://scenes/actors/bottle_cap.tscn" id="3_cap"]
+[ext_resource type="Script" path="res://scripts/camera_controller.gd" id="4_cam"]
+[ext_resource type="Script" path="res://scripts/flick_input.gd" id="5_flick"]
+[ext_resource type="Script" path="res://scripts/match_hud.gd" id="6_hud"]
+[ext_resource type="Resource" path="res://config/caps/light.tres" id="7_light"]
+[ext_resource type="Resource" path="res://config/caps/heavy.tres" id="8_heavy"]
+[ext_resource type="Resource" path="res://config/flick_tuning.tres" id="9_tuning"]
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.12, 0.23, 0.24, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.8, 0.86, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+
+[node name="BackGateMatch" type="Node3D"]
+script = ExtResource("1_main")
+cap_types = Array[Resource]([ExtResource("7_light"), ExtResource("8_heavy")])
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.409576, 0.286788, 0, 0.573576, 0.819152, -0.5, -0.709406, 0.496732, 0, 10, 0)
+light_energy = 1.1
+shadow_enabled = true
+shadow_blur = 1.5
+directional_shadow_mode = 0
+directional_shadow_max_distance = 60.0
+
+[node name="Yard" parent="." instance=ExtResource("2_yard")]
+
+[node name="Cap" parent="." instance=ExtResource("3_cap")]
+position = Vector3(-10, 0.04, 1)
+
+[node name="Cap2" parent="." instance=ExtResource("3_cap")]
+position = Vector3(-10, 0.04, 2.65)
+
+[node name="Cap3" parent="." instance=ExtResource("3_cap")]
+position = Vector3(-10, 0.04, 4.3)
+
+[node name="Cap4" parent="." instance=ExtResource("3_cap")]
+position = Vector3(-10, 0.04, 5.95)
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+script = ExtResource("4_cam")
+start_zoom = 0.60
+close_pitch_deg = 30.0
+far_pitch_deg = 78.0
+min_distance = 3.8
+max_distance = 27.0
+cap_path = NodePath("../Cap")
+
+[node name="FlickInput" type="Node3D" parent="."]
+script = ExtResource("5_flick")
+tuning = ExtResource("9_tuning")
+camera_path = NodePath("../Camera")
+cap_path = NodePath("../Cap")
+
+[node name="Overview" type="Camera3D" parent="."]
+position = Vector3(0, 30, 0)
+rotation = Vector3(-1.570796, 0, 0)
+projection = 1
+size = 23.0
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Hud" type="Control" parent="Interface"]
+script = ExtResource("6_hud")

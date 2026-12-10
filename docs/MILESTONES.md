@@ -1,5 +1,7 @@
 # TOPCAPGO milestones
 
+> **Codex · 10 December 2026.** The owner approved Back Gate Bend and four-player local competition ahead of art. The new match is implemented and awaits phone playtesting. The earlier 90-unit single-cap plan below is retained for reference. See PLAYTEST_LOG.md for current results.
+
 Make one course feel great to play before anything else.
 Each milestone ends with the creator playing it **on their iPhone**. The milestone isn't finished until they have.
 

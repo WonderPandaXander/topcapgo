@@ -11,10 +11,7 @@ other caps. Last cap standing wins.
 - `docs/M3_SPEC.md` — the spec for the current milestone (`docs/M1_SPEC.md`, `docs/M2_SPEC.md` for the done ones).
 - `docs/GAME_RULES.md` — confirmed rules. Read it, but don't implement rules beyond the current milestone.
 
-**Current milestone: M3 (greybox test course).** M1 and M2 are done. The course plan is **waiting for the creator's
-sign-off: don't start building M3 until the creator gives it.** Then build only M3: no turns, AI, Killer system, more caps,
-final art, more courses, menus, progression or multiplayer until the creator says M3 plays right on a real iPhone.
-Rules marked "Proposed for courses" in `docs/GAME_RULES.md` need the creator's yes before they're built.
+**Codex · 10 December 2026.** The owner approved Back Gate Bend and four-player pass-and-play before the art pass, with equal emphasis on course mastery and competition. The working prototype is awaiting an iPhone playtest. The old solo M3 proposal is historical. Keep the match test and both solo suites passing.
 
 ## Environment
 - Developer machine: macOS with Xcode. The creator has already shipped an iOS app, so signing is set up.

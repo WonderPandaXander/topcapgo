@@ -31,9 +31,9 @@ Based on Sqobhingo. **Don't change these quietly.** If something seems wrong, as
 - **Stalemate:** for now, only a reset in the debug menu. No shrinking yard or automatic winner without the creator's sign-off.
 - **Cap size, masses, surface values, shot power:** provisional until playtested.
 
-## Elimination attribution (M3)
-Only **direct physical contact between the Killer's cap and another cap during the Killer's own shot** eliminates.
-Secondary knock-ons (Killer hits A, A hits B) **don't** eliminate B. This is a proposed default. Confirm it with the creator before building it.
+## Owner decisions recorded by Codex · 10 December 2026
+
+Only direct contact by the Killer on their own shot eliminates. A secondary knock-on survives. Only a runner scoring on their own shot earns the title and one immediate bonus. A passive cap knocked in or a returning Killer exits beside the hole without earning a bonus.
 
 ## Proposed for courses (2026-12-09): NOT confirmed, ask the creator
 The game is moving from one yard to golf-style courses (`docs/COURSE_DESIGN.md`). The confirmed rules above still hold.

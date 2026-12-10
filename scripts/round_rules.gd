@@ -1,0 +1,36 @@
+class_name RoundRules
+extends RefCounted
+## Zero-based player indices. active and killer stay fixed throughout a shot.
+const PLAYERS := 4
+var active := 0
+var killer := -1
+var bonus := false
+var alive: Array[bool] = [true, true, true, true]
+var shots: Array[int] = [0, 0, 0, 0]
+
+
+func winner() -> int:
+	return alive.find(true) if alive.count(true) == 1 else -1
+
+
+func finish_shot(scored: bool, contacts: Array[int]) -> Array[int]:
+	var eliminated: Array[int] = []
+	if winner() >= 0:
+		return eliminated
+	shots[active] += 1
+	bonus = false
+	if active == killer:
+		for other in contacts:
+			if other != active and alive[other]:
+				alive[other] = false
+				eliminated.append(other)
+	elif scored:
+		killer = active
+		bonus = true
+		return eliminated
+
+	if winner() < 0:
+		active = (active + 1) % PLAYERS
+		while not alive[active]:
+			active = (active + 1) % PLAYERS
+	return eliminated

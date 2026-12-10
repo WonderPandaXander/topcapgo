@@ -74,6 +74,20 @@ func get_heading() -> Vector3:
 	return _heading
 
 
+func follow_player(player: CapPhysics, target: Vector3) -> void:
+	_touches.clear()
+	_cap = player
+	_focus = _cap_focus()
+	face_towards(target)
+	_yaw = _target_yaw
+	_place()
+
+
+func allow_gestures(enabled: bool) -> void:
+	_touches.clear()
+	set_process_unhandled_input(enabled)
+
+
 ## Point the aim from the cap towards a world point (used at the start and on reset).
 func face_towards(point: Vector3) -> void:
 	var d := point - _cap.global_position

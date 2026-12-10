@@ -26,6 +26,7 @@ var _arrow_mesh: ImmediateMesh
 var _arrow_mat: StandardMaterial3D
 var _dots: MultiMeshInstance3D
 var _guide_label: Label3D
+var _clearance := CylinderShape3D.new()
 
 
 func _ready() -> void:
@@ -46,6 +47,11 @@ func _process(_delta: float) -> void:
 		_draw_aim()
 	else:
 		_draw_aim_line(aim_direction)
+
+
+func select_player(player: CapPhysics) -> void:
+	cancel()
+	_cap = player
 
 
 ## Power meter pressed.
@@ -131,7 +137,7 @@ func _draw_aim() -> void:
 		_guide_label.visible = false
 		return
 
-	# Dotted guide: predicted straight slide, cut at the first wall the ray hits.
+	# Dotted guide: predicted straight slide, cut at the first collision along the cap’s footprint.
 	var impulse := tuning.impulse_from_power(clampf(inverse_lerp(tuning.meter_dead_zone, 1.0, aim_power), 0.0, 1.0))
 	var reach := _reach_to_wall(dir, predict_slide_distance(_cap.cap_type, impulse) * tuning.preview_scale)
 	var count := mini(int(reach / tuning.preview_dot_spacing), tuning.preview_max_dots)
@@ -158,13 +164,18 @@ func _draw_aim_line(dir: Vector3) -> void:
 
 
 func _reach_to_wall(dir: Vector3, max_reach: float) -> float:
-	var cap_pos := _cap.global_position
-	var query := PhysicsRayQueryParameters3D.create(cap_pos, cap_pos + dir * (max_reach + _cap.radius))
+	# Sweep a thin cross-section at mid-height so a grazing rim counts,
+	# while the flat ground and surface patches never block the dots.
+	_clearance.radius = _cap.radius
+	_clearance.height = _cap.height * 0.25
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _clearance
+	query.transform = Transform3D(Basis.IDENTITY, _cap.global_position)
+	query.motion = dir * max_reach
+	query.collision_mask = _cap.collision_mask
 	query.exclude = [_cap.get_rid()]
-	var hit := _cap.get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return max_reach
-	return maxf(cap_pos.distance_to(hit["position"]) - _cap.radius, 0.0)
+	var fractions := _cap.get_world_3d().direct_space_state.cast_motion(query)
+	return max_reach * fractions[0] if not fractions.is_empty() else max_reach
 
 
 func _hide_aim() -> void:

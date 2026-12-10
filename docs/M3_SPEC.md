@@ -1,5 +1,7 @@
 # M3 — Greybox test course
 
+> **Codex · 10 December 2026.** The owner approved Back Gate Bend and four-player local competition ahead of art. The new match is implemented and awaits phone playtesting. The earlier 90-unit single-cap plan below is retained for reference. See PLAYTEST_LOG.md for current results.
+
 > **Status: spec only, not started (2026-12-09). Waiting for the creator's sign-off on `docs/COURSE_DESIGN.md`.**
 > The milestone ends when the creator plays it on their iPhone and says the length, difficulty and camera are right.
 

@@ -797,3 +797,11 @@ along with the M1 screenshots.
 - The playground and obstacles look very basic and still ugly.
 - Vision change: not one fixed arena, but like golf, travelling to a destination across a much larger arena.
   This led to `docs/COURSE_DESIGN.md` and the revised milestones (M3 greybox course, M4 art pass).
+
+## Back Gate Bend · 10 December 2026 · Codex
+
+Owner approved course mastery and competitive play equally, the four-player prototype before art, direct tags and own-shot qualification. Codex built the 24 × 16 yard, map, numbered caps, match HUD, turn order, title transfer, clear exits, rematch and cap-width guide from revision 5878854. The solo comparison is scenes/main.tscn.
+
+Godot 4.7.2 headless tests passed for the M1/M2 shot harness, solo input and tests/back_gate_match.tscn. Scripted Light routes took four and six shots with rivals held still. Match checks covered the P3 bonus then P4, transfer, re-entry, indirect contacts, a displaced runner, blocked launch, edge placement, a winner and rematch. The initial camera was widened to show all four caps. No human match timing yet.
+
+Exported the iOS debug Xcode project and verified the game pack contains the match and yard. Godot logged macOS certificate lookup and editor settings write errors. Windowed launch failed during macOS app initialisation. Graphics, frame rate, signing and touch feel await device verification. Next playtest checks whether a nearby rival changes a player's route and whether players want a rematch.

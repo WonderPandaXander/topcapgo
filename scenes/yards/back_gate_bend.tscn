@@ -1,0 +1,176 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/yard.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/block.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/hole.gd" id="3"]
+[ext_resource type="Resource" path="res://config/hole.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/start_zone.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/surface_zone.gd" id="6"]
+[ext_resource type="Resource" path="res://config/surfaces/rough_concrete.tres" id="7"]
+[ext_resource type="Resource" path="res://config/surfaces/sand.tres" id="8"]
+[ext_resource type="Script" path="res://scripts/chalk.gd" id="9"]
+
+[node name="BackGateBend" type="Node3D"]
+script = ExtResource("1")
+size = Vector2(24, 16)
+edge_line_width = 0.09
+
+[node name="Hole" type="Node3D" parent="."]
+position = Vector3(8, 0, -4)
+script = ExtResource("3")
+config = ExtResource("4")
+
+[node name="Chalk" type="Node3D" parent="."]
+script = ExtResource("9")
+
+[node name="Gap" type="Marker3D" parent="."]
+position = Vector3(-4, 0, 0.5)
+
+[node name="Bend" type="Marker3D" parent="."]
+position = Vector3(2.6, 0, -2.45)
+
+[node name="Outer" type="Marker3D" parent="."]
+position = Vector3(3.5, 0, 5.95)
+
+[node name="SideEntry" type="Marker3D" parent="."]
+position = Vector3(7, 0, -2)
+
+[node name="WestEntry" type="Marker3D" parent="."]
+position = Vector3(6, 0, -4.65)
+
+[node name="Start1" type="Marker3D" parent="."]
+position = Vector3(-10, 0, 1)
+script = ExtResource("5")
+number = 1
+radius = 0.44
+
+[node name="Start2" type="Marker3D" parent="."]
+position = Vector3(-10, 0, 2.65)
+script = ExtResource("5")
+number = 2
+radius = 0.44
+
+[node name="Start3" type="Marker3D" parent="."]
+position = Vector3(-10, 0, 4.3)
+script = ExtResource("5")
+number = 3
+radius = 0.44
+
+[node name="Start4" type="Marker3D" parent="."]
+position = Vector3(-10, 0, 5.95)
+script = ExtResource("5")
+number = 4
+radius = 0.44
+
+[node name="GateNorth" type="StaticBody3D" parent="."]
+position = Vector3(-4, 0, -2.55)
+script = ExtResource("2")
+size = Vector3(0.48, 0.38, 4.8)
+color = Color(0.81, 0.395, 0.23, 1)
+
+[node name="GateSouth" type="StaticBody3D" parent="."]
+position = Vector3(-4, 0, 2.65)
+script = ExtResource("2")
+size = Vector3(0.48, 0.38, 3)
+color = Color(0.81, 0.395, 0.23, 1)
+
+[node name="Bank" type="StaticBody3D" parent="."]
+position = Vector3(-6.8, 0, -1.93)
+rotation = Vector3(0, -0.488692, 0)
+script = ExtResource("2")
+size = Vector3(3.3, 0.38, 0.46)
+color = Color(0.94, 0.78, 0.48, 1)
+
+[node name="CentralKerb" type="StaticBody3D" parent="."]
+position = Vector3(2, 0, 1.95)
+script = ExtResource("2")
+size = Vector3(0.46, 0.38, 6)
+color = Color(0.12, 0.48, 0.47, 1)
+
+[node name="OuterBank" type="StaticBody3D" parent="."]
+position = Vector3(0, 0, 7.16)
+rotation = Vector3(0, 0.157080, 0)
+script = ExtResource("2")
+size = Vector3(3.3, 0.38, 0.46)
+color = Color(0.94, 0.78, 0.48, 1)
+
+[node name="NorthCorner" type="StaticBody3D" parent="."]
+position = Vector3(0.25, 0, -5.6)
+rotation = Vector3(0, -0.418879, 0)
+script = ExtResource("2")
+size = Vector3(3.8, 0.38, 0.46)
+color = Color(0.12, 0.48, 0.47, 1)
+
+[node name="Shelter" type="StaticBody3D" parent="."]
+position = Vector3(5.9, 0, 1.25)
+rotation = Vector3(0, -0.471239, 0)
+script = ExtResource("2")
+size = Vector3(3.8, 0.38, 0.46)
+color = Color(0.81, 0.395, 0.23, 1)
+
+[node name="SideBank" type="StaticBody3D" parent="."]
+position = Vector3(10.7, 0, 2.5)
+rotation = Vector3(0, 0.279253, 0)
+script = ExtResource("2")
+size = Vector3(0.46, 0.38, 3.8)
+color = Color(0.94, 0.78, 0.48, 1)
+
+[node name="CourtBack" type="StaticBody3D" parent="."]
+position = Vector3(8, 0, -6)
+script = ExtResource("2")
+size = Vector3(4.4, 0.38, 0.4)
+color = Color(0.12, 0.48, 0.47, 1)
+
+[node name="CourtLeftTop" type="StaticBody3D" parent="."]
+position = Vector3(6, 0, -5.55)
+script = ExtResource("2")
+size = Vector3(0.4, 0.38, 0.5)
+color = Color(0.81, 0.395, 0.23, 1)
+
+[node name="CourtLeft" type="StaticBody3D" parent="."]
+position = Vector3(6, 0, -3)
+script = ExtResource("2")
+size = Vector3(0.4, 0.38, 2)
+color = Color(0.81, 0.395, 0.23, 1)
+
+[node name="CourtFrontLeft" type="StaticBody3D" parent="."]
+position = Vector3(6.12, 0, -2)
+script = ExtResource("2")
+size = Vector3(0.66, 0.38, 0.4)
+color = Color(0.12, 0.48, 0.47, 1)
+
+[node name="CourtFront" type="StaticBody3D" parent="."]
+position = Vector3(8.84, 0, -2)
+script = ExtResource("2")
+size = Vector3(2.72, 0.38, 0.4)
+color = Color(0.12, 0.48, 0.47, 1)
+
+[node name="CourtRight" type="StaticBody3D" parent="."]
+position = Vector3(10, 0, -4.88)
+script = ExtResource("2")
+size = Vector3(0.4, 0.38, 1.85)
+color = Color(0.81, 0.395, 0.23, 1)
+
+[node name="CourtRightTip" type="StaticBody3D" parent="."]
+position = Vector3(10, 0, -2.5)
+script = ExtResource("2")
+size = Vector3(0.4, 0.38, 0.7)
+color = Color(0.81, 0.395, 0.23, 1)
+
+[node name="Rough" type="Area3D" parent="."]
+position = Vector3(-1.25, 0, 3)
+script = ExtResource("6")
+surface = ExtResource("7")
+size = Vector2(2.85, 2.8)
+
+[node name="Sand" type="Area3D" parent="."]
+position = Vector3(3.55, 0, -6.17)
+script = ExtResource("6")
+surface = ExtResource("8")
+size = Vector2(2.2, 2.0)
+
+[node name="OutsideRough" type="Area3D" parent="."]
+position = Vector3(9.65, 0, 5.65)
+script = ExtResource("6")
+surface = ExtResource("7")
+size = Vector2(2.6, 1.6)

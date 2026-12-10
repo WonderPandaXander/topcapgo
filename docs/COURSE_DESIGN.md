@@ -1,5 +1,7 @@
 # TOPCAPGO — course design (the golf-style vision)
 
+> **Codex · 10 December 2026.** The owner approved Back Gate Bend and four-player local competition ahead of art. The new match is implemented and awaits phone playtesting. The earlier 90-unit single-cap plan below is retained for reference. See PLAYTEST_LOG.md for current results.
+
 > **Status: proposal, waiting for the creator's sign-off (written 2026-12-09).** Nothing here is built yet.
 > Where this doc says "proposed", it is a default for the creator to confirm or change, not a confirmed rule.
 
