@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 480" width="760" height="480"><style>rect,circle,ellipse,polygon{stroke:none}.c-gray rect,.c-gray circle{fill:#9a9a94}.c-gray rect[stroke-dasharray]{fill:#ccc;stroke:#888;stroke-width:1.5}.c-gray circle[stroke-dasharray]{fill:none;stroke:#666}.c-amber *{fill:#c9a36a}.c-blue *{fill:#4a86c5}.c-purple *{fill:#7b5a3c}.c-green *{fill:#6fae5a}.c-coral *{fill:#d8664a}.c-red *{fill:#d0312d}text{font-family:-apple-system,Helvetica,sans-serif;fill:#222}.t{font-size:14px}.ts{font-size:12px;fill:#555}.th{font-size:15px;font-weight:600}.arr{stroke:#222;stroke-width:2}</style><rect width="760" height="480" fill="#f4f1ea"/>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="context-stroke" stroke="none"/></marker></defs>
-<text class="th" x="20" y="24">Back Yard to School Gate · about 130 units · par about 14</text>
+<text class="th" x="20" y="24">Back Yard to School Gate · about 130 units · par 15 (built flat)</text>
 <g class="c-gray"><rect x="130" y="140" width="220" height="180" rx="6" fill-opacity="0.15" stroke-dasharray="5 4"/><text class="ts" x="240" y="226" text-anchor="middle">House</text><text class="ts" x="240" y="244" text-anchor="middle">(out of bounds)</text></g>
 <g class="c-gray"><rect x="50" y="370" width="60" height="80" rx="4"/><rect x="110" y="350" width="200" height="110" rx="4"/><rect x="316" y="382" width="240" height="36"/><rect x="520" y="298" width="36" height="84"/><rect x="380" y="126" width="40" height="100"/></g>
 <g class="c-amber"><rect x="380" y="226" width="200" height="72" rx="4"/><ellipse cx="545" cy="262" rx="22" ry="16" fill-opacity="0.5" style="fill:#e3cf8f"/></g>
@@ -14,12 +14,12 @@
 <text class="ts" x="62" y="468">Tee · back step</text>
 <text class="t" x="125" y="342">1 · The yard (~30)</text>
 <text class="ts" x="268" y="346">gate</text>
-<text class="t" x="330" y="446">2 · The alley, downhill (~40)</text>
+<text class="t" x="330" y="446">2 · The alley, polished tiles (40)</text>
 <text class="ts" x="330" y="462">gutter all along one side</text>
 <text class="ts" x="572" y="404">bend</text>
 <text class="t" x="384" y="316">3 · The dirt road (~25)</text>
 <text class="ts" x="480" y="220">drain + plank bridge</text>
-<text class="t" x="428" y="170">4 · The ramp, uphill (~20)</text>
+<text class="t" x="428" y="170">4 · The school fence gate</text>
 <text class="t" x="372" y="144" text-anchor="end">Green · under the tree</text>
 <text class="ts" x="600" y="60">Legend</text>
 <g class="c-gray"><rect x="600" y="72" width="14" height="10"/><text class="ts" x="620" y="81">concrete (fast)</text></g>

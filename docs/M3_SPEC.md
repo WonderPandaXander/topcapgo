@@ -18,12 +18,12 @@ Starting numbers; the harness and playtests tune them. 1 unit ≈ 10 cm.
 |---|---|---|---|
 | Tee: back step | 8 × 6 slab | smooth concrete | 4 start spots side by side |
 | 1 · The yard | ~30 long, 10–14 wide | smooth concrete | a tap stand and a washing-line pole; exits through a gate gap 3 cap-widths (1.5 units) wide |
-| 2 · The alley | ~40 long, 4–5 wide, 3° downhill | smooth concrete | walls on one side, an open gutter (out of bounds) on the other, a wall at a sharp 90° bend at the end |
+| 2 · The alley | 40 long, 4.5 wide, flat | polished tiles (cap friction 0.12, slides far) | walls on one side, an open gutter (out of bounds) on the other, a wall at a sharp 90° bend at the end |
 | 3 · The dirt road | ~25 long, 12 wide | dirt (rough), a sand patch | a drain crossing the road (hazard), a plank bridge 2 units wide over it at one side |
-| 4 · The ramp | ~20 long, 6 wide, rising about 1.5 units | rough concrete | too soft and the cap rolls back down |
+| 4 · The school fence | fence across the road's end | dirt then schoolyard concrete | a gate gap 1.5 wide (built instead of the ramp: slopes failed, see below) |
 | Green: under the tree | about 15 × 10 | smooth concrete | the M2 hole on a slight mound, a low ring wall with a narrow near opening and a wide far one, a tall flag |
 
-- Route about 130 units; **par 14** to start (the par bot and playtests decide).
+- Route 130 units; **par 15** (the par bot takes 21 shots).
 - Out of bounds is everything off the strip, including the house the route bends round.
 - At most 4 obstacle pieces per place.
 
@@ -46,6 +46,13 @@ Starting numbers; the harness and playtests tune them. 1 unit ≈ 10 cm.
   arrow to the hole with distance.
 - Between turns: glide if the next cap is within ~15 units, quick fade cut otherwise.
 - HUD: each player's shots against par, distance to the hole, a place-name banner on entering each place.
+
+## As built (11 December 2026)
+The whole course is flat. `tests/slope_probe.tscn` showed the tilt-locked cap can't climb any uphill grade
+reliably (GodotPhysics and Jolt, smooth curves, rounded collider); downhill was fine but an uphill ramp was
+unplayable. So the alley is fast polished tiles instead of a downhill, and the ramp is the school fence with a
+narrow gate. The floor collision is four box slabs around the hole (a triangle grid snagged caps); the triangle
+grid is drawn only. Surfaces change friction and damping through zones, not separate floor bodies.
 
 ## Physics risk to check first
 The cap's tilt is locked so it slides flat. Before building the whole course, a test slope (3° and 6°) and a ramp

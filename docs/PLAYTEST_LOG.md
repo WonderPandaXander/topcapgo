@@ -813,3 +813,21 @@ Exported the iOS debug Xcode project and verified the game pack contains the mat
   tests/back_gate_match.tscn ("runner bumping into the Killer is out", "cap knocked into the Killer is out").
 - Courses disappointing: they don't go anywhere, no challenge or destination, the same rectangle overcrowded with obstacles.
   Course redesign is being handled separately.
+
+## Back Yard to School Gate · 11 December 2026 · Claude
+
+Creator confirmed the course rules (penalty shot for your own cap going out, drain sends the cap back to its shot's
+start, places vary between courses) and said to build it.
+
+- **Slopes dropped.** `tests/slope_probe.tscn`: the tilt-locked cap slides down a slope fine but can't climb an
+  uphill grade reliably (GodotPhysics and Jolt, smooth curves, rounded collider). So the course is flat: the alley is
+  polished tiles (cap friction 0.12) instead of a downhill, and the ramp became the school fence with a 1.5-wide gate.
+- **Floor:** collision is four box slabs around the hole (a triangle-grid floor snagged caps on internal edges);
+  surfaces change friction and damping through zones. Dirt and drain damping lowered so fast caps can cross.
+- Route 130.2 units, par 15. The par bot takes 21 shots.
+- Godot 4.7.2, headless, `--fixed-fps 60`, all pass with no errors or warnings: shot_harness (11/11),
+  course_harness (C1–C7: tee can't pass the yard gate, alley mouth can't reach the road, 0 of 2592 road shots hole
+  in one, seams don't catch, gentle in / graze out, 14 out-of-bounds placements next to where the cap left),
+  course_match (penalty, drain return, fast drain crossing, bot 21), back_gate_match, input_smoke.
+- Windowed screenshots: `tests/results/course-tee.png`, `course-gutter.png`, `course-hole.png`, `course-map.png`.
+- Not yet tested on the iPhone.

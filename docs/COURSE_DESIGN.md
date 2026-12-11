@@ -33,7 +33,7 @@ What went wrong, in design terms:
 6. **You always know how far you've come.** Distance to the hole on the HUD, a name banner when you enter each place
    (`THE ALLEY`), and the overview map.
 
-## The first real course: "Back Yard to School Gate" (proposed)
+## The first real course: "Back Yard to School Gate" (built 11 December 2026, flat: see M3_SPEC "As built")
 A childhood walk: from the back step of a house, through the yard, down the alley, across the dirt road, up the
 ramp into the school grounds, to the hole under the big tree by the gate. Map: `docs/course_maps/back_yard_to_school_gate.svg`.
 
@@ -41,9 +41,9 @@ ramp into the school grounds, to the hole under the big tree by the gate. Map: `
 |---|---|---|---|---|---|
 | Tee | **The back step** | — | 8 | 4 start spots on a concrete slab; the flag is visible far away | — |
 | 1 | **The yard** | ~30 | 10–14 | Open and easy. Learn distance. Leave through the **yard gate**, 3 cap-widths wide | Clip the gate post, lose a shot |
-| 2 | **The alley** | ~40 | 4–5 | Long narrow lane between walls, open gutter all along one side, slight downhill so caps run on, a sharp bend at the end | Too much power on the slope: into the gutter or past the bend |
+| 2 | **The alley** | ~40 | 4–5 | Long narrow lane between walls, open gutter all along one side, polished tiles so caps run on (flat: slopes didn't work), a sharp bend at the end | Too much power on the tiles: into the gutter or past the bend |
 | 3 | **The dirt road** | ~25 | 12 | Rough dirt and sand slow you down. A **drain** runs along it. Plank bridge the long way, or cut across the drain | Stop in the drain: back to where the shot started |
-| 4 | **The ramp** | ~20 | 6 | A ramp up onto the raised school ground. Too soft and the cap rolls back down | Rolling back costs the shot |
+| 4 | **The school fence** | — | 1.5 gap | The road ends at the school fence; get through the narrow gate (built instead of a ramp) | Hitting the fence leaves you on the road |
 | Green | **Under the tree** | ~15 | 10 | Low ring wall round the hole with two openings, hole on a slight mound so slow caps drift off the lip | Lip-outs |
 
 - **Total route about 130 units.** A full-power light flick is about 11 units on smooth concrete and much less on
@@ -64,8 +64,8 @@ ramp into the school grounds, to the hole under the big tree by the gate. Map: `
 ## Difficulty toolbox (in the order to try them)
 1. **Width and edges.** Narrow strips with out of bounds on both sides. Cheapest, clearest, most effective.
 2. **Bends.** A sharp bend after a long straight punishes too much power.
-3. **Slopes.** Downhill speeds caps up, uphill needs a firmer flick, ramps can roll you back. New physics: the cap's
-   tilt is locked so it slides flat, so slopes get tested first (see M3).
+3. **Slopes.** Tested in M3: the tilt-locked cap can't climb uphill, so for now use fast surfaces, kerbs and gates
+   instead. Revisit only with a different cap collider.
 4. **Surfaces.** Concrete fast, dirt slower, sand very slow. Makes light vs heavy a real choice per stretch.
 5. **Hazards.** A drain or puddle; stop in it and you go back to where that shot started (proposed rule).
 6. **Out of bounds that costs something.** Today a cap that leaves goes to the nearest edge and the shot counts. On

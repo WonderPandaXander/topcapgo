@@ -23,10 +23,9 @@ Each milestone ends with the creator playing it **on their iPhone**. The milesto
 
 ## M3 — First journey course
 Full spec in `docs/M3_SPEC.md`, design in `docs/COURSE_DESIGN.md`, map in `docs/course_maps/`. In short:
-- One winding strip of ground about 130 units long: back step, yard, downhill alley, dirt road with a drain, ramp
-  up, green under the tree. Everything off the strip is out of bounds.
+- One winding strip of ground about 130 units long: back step, yard, tiled alley, dirt road with a drain, school
+  fence gate, green under the tree. Built flat (the cap can't climb slopes). Everything off the strip is out of bounds.
 - One big idea per place, at most 4 obstacle pieces per place. The hole's flag is visible from the tee.
-- Slopes tested first; if the flat-sliding cap can't handle them, kerbs and steps instead.
 - Long-distance camera: look along the route, zoom ceiling per place, Map button, flag and off-screen arrow.
 - Played with the existing four-player match. Shots against par per player, place-name banners.
 - Harness: slopes, no shortcut, routes, hazard, par bot, out of bounds on bends, obstacle budget. 60 fps on device.
