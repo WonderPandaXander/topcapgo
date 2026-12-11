@@ -1,9 +1,21 @@
 # TOPCAPGO
 
-**Codex · 10 December 2026 · Back Gate Bend**
-Four-player landscape pass-and-play. Open project.godot and press F5. Drag across the yard to aim, pinch to zoom and pull the left meter down to shoot. Map shows the full yard. Tap Cap to change weight. Reach the hole on your turn for the Killer title and one bonus. Any cap that touches the Killer, on anyone's shot, is out. Last cap wins.
+**Current game: "Back Yard to School Gate", the first journey course (M3, December 2026).**
+Four-player landscape pass-and-play on a 130-unit course through five places: the back step (tee), the yard and its
+gate, the polished-tile alley with a gutter and a bend wall, the dirt road with a drain and a plank-bridge crossing,
+and the schoolyard through a narrow gate, where the hole sits inside a low ring wall (narrow gap towards the gate,
+wide gap at the back). Par 15. Open `project.godot` and press F5; the main scene is `scenes/course_match.tscn`.
 
-The current match starts in `scenes/back_gate_match.tscn`. The original Concrete Alley solo scene and tests remain available. Run the new integration test with `$GODOT --headless --path . --fixed-fps 60 res://tests/back_gate_match.tscn`. See docs/PLAYTEST_LOG.md for the Codex test record.
+- Drag to aim (the first view looks along the route), pinch to zoom, pull the left meter down to shoot.
+  Map shows the whole course. Cap swaps light/heavy.
+- Off the course on your own shot: back to the edge where you left, **plus one penalty shot**. Knocked off by
+  someone else: back on, no penalty. Stop in the drain: back to where that shot started.
+- The status panel shows where you are, how far is left along the route and par. Reach the hole on your turn for
+  the Killer title and one bonus shot. Any cap that touches the Killer, on anyone's shot, is out. Last cap wins.
+- The course is flat: the tilt-locked cap can't climb slopes (`tests/slope_probe.tscn`, see the playtest log).
+
+Back Gate Bend (`scenes/back_gate_match.tscn`, Codex, 10 December) and the Concrete Alley solo scene still work and
+keep their tests.
 
 ## Versions
 - Godot **4.7.2.stable.official.ed1daf0bf** (Mobile renderer). On this Mac the binary is
@@ -48,6 +60,13 @@ $GODOT --headless --path . --import
 $GODOT --headless --path . res://tests/shot_harness.tscn
 # Quicker sweep while tuning (every 10 degrees instead of 2.5)
 $GODOT --headless --path . res://tests/shot_harness.tscn -- --sweep-step=10
+
+# Journey course: physics sweeps (no shortcuts, seams, hole, out of bounds), about 15 s
+$GODOT --headless --path . res://tests/course_harness.tscn
+# Journey course match: tee, camera, map, penalty, drain, and a bot that plays the whole course
+$GODOT --headless --path . --fixed-fps 60 res://tests/course_match.tscn
+# Slope probe (why the course is flat)
+$GODOT --headless --path . res://tests/slope_probe.tscn
 
 # Input smoke test: drives main.tscn with synthetic touches/mouse (orbit, tilt, pinch, power meter, shot follow, swap, reset,
 # debug shot, start spots, hole banner and meter lock, out-of-bounds placement)

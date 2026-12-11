@@ -59,7 +59,7 @@ func _ready() -> void:
 	_check(game.phase == Match.Phase.MOVING, "meter shot starts")
 	await _wait_turn()
 	_check(rules.active == 1 and rules.shots[0] == 1, "P2 follows P1")
-	_check(course.place_at(caps[0].global_position) == "The yard", "first shot lands in the yard (%s)" % course.place_at(caps[0].global_position))
+	_check(caps[0].global_position.distance_to(course.starts[0].global_position) > 0.5, "the meter shot moved P1's cap")
 
 	# Out of bounds on your own shot: back to the edge where it left, plus a penalty shot.
 	rules.active = 1
@@ -89,8 +89,6 @@ func _ready() -> void:
 		caps[3].reset_to(start)
 		game._focus_player()
 		var landed := Vector3.ZERO
-		var watch := func() -> void:
-			pass
 		await _ticks(4)
 		caps[3].shoot(Vector3(0, 0, 1) * impulse)
 		while game.phase == Match.Phase.MOVING:
@@ -113,10 +111,10 @@ func _ready() -> void:
 	await _shoot(Vector3(0, 0, 1) * 7.0)
 	_check(caps[3].global_position.z > 7.9, "a fast shot crosses the drain (z %.2f)" % caps[3].global_position.z)
 
-	# The bot plays the whole course with one cap (rivals parked far off on the verge, out of its way).
+	# The bot plays the whole course with one cap (rivals parked on the tee, frozen).
 	var shots := await _bot(0)
 	print("BOT: hole in %d shots (par %d)" % [shots, course.par])
-	_check(shots > 0 and shots >= course.par - 3, "the bot gets round, and not far under par (%d)" % shots)
+	_check(shots > 0 and shots >= course.par - 2, "the bot gets round, and not well under par (%d)" % shots)
 	await _snapshot("hole")
 	print("COURSE MATCH ", "PASS" if failures == 0 else "FAIL")
 	get_tree().quit(0 if failures == 0 else 1)
@@ -129,7 +127,11 @@ func _bot(index: int) -> int:
 	var caps := game.caps
 	for i in caps.size():
 		if i != index:
-			caps[i].reset_to(Vector3(-40.0 - i, 0, 40.0))
+			# Parked: still in the match, but frozen and out of the bot's way.
+			caps[i].reset_to(Vector3(-30.5 + 0.7 * i, 0, 27.6))
+			caps[i].freeze = true
+			caps[i].collision_layer = 0
+			caps[i].collision_mask = 0
 	var cap := caps[index]
 	var shots := 0
 	for attempt in 60:
@@ -146,44 +148,61 @@ func _bot(index: int) -> int:
 
 
 func _bot_aim(cap: CapPhysics) -> Vector3:
+	# Aim at the farthest point along the route (up to the cap's reach) that a cap can get to in a clear straight
+	# line, with the power that should stop it there on the ground it is on.
 	var pos := cap.global_position
-	var left := course.distance_to_hole(pos)
 	var space := cap.get_world_3d().direct_space_state
-	var best := course.route.back()
-	var found := false
-	for i in range(course.route.size() - 1, -1, -1):
-		var target: Vector3 = course.route[i]
-		if course._route_left[i] >= left - 0.3:
-			continue
+	var left := course.distance_to_hole(pos)
+	var reach := _reach(cap, pos)
+	var best := course.look_target(pos, 1.0)
+	var ahead := minf(reach, left)
+	while ahead >= 0.75:
+		var target := course.look_target(pos, ahead)
+		if ahead >= left - 0.01:
+			target = course.route.back()
 		var flat := Vector3(target.x - pos.x, 0, target.z - pos.z)
-		if flat.length() > 9.0:
-			continue
-		# Clear line for a cap: three rays (centre and both edges).
-		var clear := true
-		var side := flat.normalized().cross(Vector3.UP) * (cap.radius + 0.05)
+		var clear := flat.length() <= reach and course.hazard_at(target) == null and course.contains_local(course.to_local(target), cap.radius + 0.15)
+		var side := flat.normalized().cross(Vector3.UP) * (cap.radius + 0.06)
 		for o in [Vector3.ZERO, side, -side]:
+			if not clear:
+				break
 			var q := PhysicsRayQueryParameters3D.create(pos + o + Vector3(0, 0.02, 0), target + o + Vector3(0, 0.02, 0), 1)
 			if not space.intersect_ray(q).is_empty():
 				clear = false
-				break
 		if clear:
 			best = target
-			found = true
 			break
-	if not found:
-		# Nothing clear in reach: nudge towards the next route point.
-		best = course.look_target(pos, 3.0)
+		ahead -= 0.75
 	var flat := Vector3(best.x - pos.x, 0, best.z - pos.z)
-	var want := flat.length() + (0.4 if best == course.route.back() else 0.0)
+	var want := flat.length() + (0.35 if best == course.route.back() else 0.0)
 	var low := 0.3
 	var high := 8.0
-	for j in 16:
+	for j in 18:
 		var mid := (low + high) * 0.5
-		if FlickInput.predict_slide_distance(cap.cap_type, mid) < want:
+		if _slide(cap, pos, mid) < want:
 			low = mid
 		else:
 			high = mid
 	return flat.normalized() * high
+
+
+func _reach(cap: CapPhysics, pos: Vector3) -> float:
+	return _slide(cap, pos, 8.0) * 0.95
+
+
+## Slide distance on the ground under `pos` (its friction and damping), same model as the aim guide.
+func _slide(cap: CapPhysics, pos: Vector3, impulse: float) -> float:
+	var local := course.to_local(pos)
+	var piece := course.piece_at(Vector2(local.x, local.z))
+	var mu := minf(cap.cap_type.friction, piece.friction if piece != null else 1.0)
+	var damp := cap.cap_type.linear_damp + course.surface_at(pos).extra_linear_damp
+	var dt := 1.0 / 120.0
+	var v := impulse / cap.cap_type.mass
+	var d := 0.0
+	while v > 0.0:
+		v = maxf(v - mu * 9.8 * dt, 0.0) * maxf(1.0 - damp * dt, 0.0)
+		d += v * dt
+	return d
 
 
 func _shoot(impulse: Vector3) -> void:

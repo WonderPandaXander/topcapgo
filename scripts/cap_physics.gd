@@ -51,6 +51,7 @@ var _peak_speed: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"caps")
 	axis_lock_angular_x = true
 	axis_lock_angular_z = true
 	continuous_cd = true
@@ -81,6 +82,17 @@ func apply_cap_type() -> void:
 	angular_damp = cap_type.angular_damp
 	if build_visual and _visual != null:
 		_visual.set_colors(cap_type.color, cap_type.insert_color)
+
+
+## The ground under the cap can be slippery (polished tiles on a course). The lower of the cap's and the floor's
+## friction counts, so the course lowers the cap's own friction while it is on such ground. Only the friction
+## changes; it is a surface property, not a push.
+func set_ground_friction(floor_friction: float) -> void:
+	if cap_type == null or physics_material_override == null:
+		return
+	var f := minf(cap_type.friction, floor_friction)
+	if not is_equal_approx(physics_material_override.friction, f):
+		physics_material_override.friction = f
 
 
 func is_settled() -> bool:

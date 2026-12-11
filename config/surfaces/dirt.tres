@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_surface")
 display_name = "Dirt road"
-extra_linear_damp = 1.0
-extra_angular_damp = 2.0
+extra_linear_damp = 0.6
+extra_angular_damp = 1.5
 color = Color(0.6, 0.45, 0.3, 1)
 grain = 0.5
 grain_frequency = 0.1

@@ -6,8 +6,10 @@ extends Yard
 ##   CoursePiece (ground), Hole, StartZone (tee spots), Block (walls, posts, props that collide), SurfaceZone
 ##   (patches such as sand), Hazard (the drain), Prop (scenery only), and a "Route" node whose Marker3D children
 ##   mark the way to the hole in order (used for the camera, the distance readout and the test bot).
-## The floor is one seamless triangle grid per floor friction, with a square gap the Hole fills (M2 lesson: no
-## collision faces level with the floor from overlapping shapes). The course is flat: the tilt-locked cap can't
+## The floor's collision is the M2 scheme: four thick box slabs round a square gap that the Hole fills. A triangle
+## grid floor was tried and dropped: caps bob a few millimetres on triangles and catch on their inner edges
+## (tests/course_harness.tscn, check C5), and two floor bodies side by side catch caps at the seam. The grid is
+## only drawn. Slippery ground (a piece's `friction`) works by lowering the friction of caps on it each tick. The course is flat: the tilt-locked cap can't
 ## climb slopes reliably (see docs/PLAYTEST_LOG.md, slope probe).
 
 @export var course_name: String = "Course"
@@ -158,6 +160,14 @@ func hazard_at(world_point: Vector3) -> Hazard:
 		if h.covers(world_point):
 			return h
 	return null
+
+
+func _physics_process(_delta: float) -> void:
+	for node in get_tree().get_nodes_in_group(&"caps"):
+		var cap := node as CapPhysics
+		var local := to_local(cap.global_position)
+		var piece := piece_at(Vector2(local.x, local.z))
+		cap.set_ground_friction(piece.friction if piece != null else floor_friction)
 
 
 ## Remember where each moving cap last was on the course, so out-of-bounds placement uses where it left.
@@ -321,7 +331,6 @@ func _build_floor_grid() -> void:
 		origin = anchor - Vector2(ceil((anchor.x - bounds.position.x) / cell), ceil((anchor.y - bounds.position.y) / cell)) * cell
 	var nx := int(ceil((bounds.end.x - origin.x) / cell))
 	var nz := int(ceil((bounds.end.y - origin.y) / cell))
-	var faces: Dictionary = {}  # friction -> Array of Vector3 (Arrays are shared; packed arrays would be copied)
 	var looks: Dictionary = {}  # SurfaceType -> Array of Vector3
 	var inside: Dictionary = {}  # Vector2i -> bool, for the edge line
 	for i in nx:
@@ -333,32 +342,13 @@ func _build_floor_grid() -> void:
 			inside[Vector2i(i, j)] = piece != null and not piece.out_of_bounds
 			if hole != null and absf(c.x - hole.position.x) < half and absf(c.y - hole.position.z) < half:
 				continue
-			var friction := piece.friction if piece != null else floor_friction
 			var look_kind: SurfaceType = piece.surface if piece != null else verge
 			var quad := [Vector3(x0, 0, z0), Vector3(x0 + cell, 0, z0), Vector3(x0 + cell, 0, z0 + cell), Vector3(x0, 0, z0 + cell)]
-			if not faces.has(friction):
-				faces[friction] = []
-			(faces[friction] as Array).append_array([quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]])
 			if build_visuals:
 				if not looks.has(look_kind):
 					looks[look_kind] = []
 				(looks[look_kind] as Array).append_array([quad[0], quad[2], quad[1], quad[0], quad[3], quad[2]])
-	for friction in faces:
-		var body := StaticBody3D.new()
-		body.name = "Floor"
-		var mat := PhysicsMaterial.new()
-		mat.friction = friction
-		mat.bounce = floor_bounce
-		body.physics_material_override = mat
-		body.collision_layer = 1
-		body.collision_mask = 0
-		var col := CollisionShape3D.new()
-		var shape := ConcavePolygonShape3D.new()
-		shape.set_faces(PackedVector3Array(faces[friction]))
-		shape.backface_collision = true
-		col.shape = shape
-		body.add_child(col)
-		add_child(body)
+	_build_floor_slabs()
 	if not build_visuals:
 		return
 	for kind in looks:
@@ -378,6 +368,24 @@ func _build_floor_grid() -> void:
 		mi.material_override = ProceduralTextures.surface_material(kind, texture_tile)
 		add_child(mi)
 	_build_edge_lines(inside, origin, nx, nz)
+
+
+## Thick box slabs with their tops at y = 0: one per side round the hole's square gap (or one slab with no hole).
+func _build_floor_slabs() -> void:
+	var y := -floor_thickness * 0.5
+	var x0 := bounds.position.x
+	var x1 := bounds.end.x
+	var z0 := bounds.position.y
+	var z1 := bounds.end.y
+	if hole == null:
+		_add_box("Floor", Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector3(x1 - x0, floor_thickness, z1 - z0), floor_material)
+		return
+	var c := hole.position
+	var a := hole.cutout_half()
+	_add_box("FloorWest", Vector3((x0 + c.x - a) * 0.5, y, (z0 + z1) * 0.5), Vector3(c.x - a - x0, floor_thickness, z1 - z0), floor_material)
+	_add_box("FloorEast", Vector3((c.x + a + x1) * 0.5, y, (z0 + z1) * 0.5), Vector3(x1 - c.x - a, floor_thickness, z1 - z0), floor_material)
+	_add_box("FloorNorth", Vector3(c.x, y, (z0 + c.z - a) * 0.5), Vector3(a * 2.0, floor_thickness, c.z - a - z0), floor_material)
+	_add_box("FloorSouth", Vector3(c.x, y, (c.z + a + z1) * 0.5), Vector3(a * 2.0, floor_thickness, z1 - c.z - a), floor_material)
 
 
 func _build_edge_lines(inside: Dictionary, origin: Vector2, nx: int, nz: int) -> void:
