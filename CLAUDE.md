@@ -7,11 +7,14 @@ other caps. Last cap standing wins.
 
 ## Read before working
 - `docs/MILESTONES.md` — what we're building, in order. **Work only on the current milestone.**
-- `docs/COURSE_DESIGN.md` — the golf-style course vision: course layout and length, difficulty, camera, turns.
+- `docs/COURSE_DESIGN.md` — journey courses: what makes a course, the first course, difficulty, camera.
 - `docs/M3_SPEC.md` — the spec for the current milestone (`docs/M1_SPEC.md`, `docs/M2_SPEC.md` for the done ones).
 - `docs/GAME_RULES.md` — confirmed rules. Read it, but don't implement rules beyond the current milestone.
 
-**Codex · 10 December 2026.** The owner approved Back Gate Bend and four-player pass-and-play before the art pass, with equal emphasis on course mastery and competition. The working prototype is awaiting an iPhone playtest. The old solo M3 proposal is historical. Keep the match test and both solo suites passing.
+**Current milestone: M3, the first journey course "Back Yard to School Gate"** (redesigned 2026-12-11 after the creator
+found Back Gate Bend "the same rectangle, overcrowded with obstacles"). **Waiting for the creator's sign-off: don't
+start building it until they give it.** The four-player match from Back Gate Bend stays; keep the match test and both
+solo suites passing. Rules marked "Proposed" in `docs/GAME_RULES.md` need the creator's yes before they're built.
 
 ## Environment
 - Developer machine: macOS with Xcode. The creator has already shipped an iOS app, so signing is set up.
