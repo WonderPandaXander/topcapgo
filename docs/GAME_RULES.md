@@ -36,12 +36,20 @@ Based on Sqobhingo. **Don't change these quietly.** If something seems wrong, as
 
 **Changed by the owner 11 December 2026:** any cap that touches the Killer is eliminated, on anyone's shot: the Killer hits it, it bumps into the Killer, or it is knocked into the Killer. A cap that never touches the Killer survives (Killer hits A, A hits B: B survives). A cap that touches the Killer and drops in the same shot is still out. Only a runner scoring on their own shot earns the title and one immediate bonus. A passive cap knocked in or a returning Killer exits beside the hole without earning a bonus.
 
-## Proposed for courses (2026-12-09): NOT confirmed, ask the creator
-The game is moving from one yard to golf-style courses (`docs/COURSE_DESIGN.md`). The confirmed rules above still hold.
-These are proposals only. Don't build any of them until the creator says yes.
-- **Course:** caps start on a tee and race for one destination hole at the far end of a long course.
-- **Hazards (drain, puddle):** a cap that stops in a hazard goes back to where that shot started, and the shot counts.
-  Crossing a hazard at speed is fine.
-- **Par and shot counters:** each player's shots are counted against the course's par. Virtual only (rule 7).
+## Courses: confirmed by the creator 11 December 2026
+The creator signed off the journey-course redesign (`docs/COURSE_DESIGN.md`) and answered these:
+- **Course:** caps start on a tee and race along a long, winding course for one destination hole at the far end.
+  Everything off the course's ground is out of bounds.
+- **Out of bounds costs a shot.** A cap that leaves the course is placed back at the nearest legal point on the edge
+  where it left, and **the player whose own shot sent their own cap out gets one penalty shot** (counted against
+  par). This adds to rule 8. A cap knocked out by someone else's shot is placed back without a penalty.
+- **Hazards (the drain):** a cap that stops in a hazard goes back to where it was when that shot started, and the
+  shot counts. Crossing a hazard at speed is fine. No extra penalty shot.
+- **Par and shot counters:** each player's shots (penalties included) are counted against the course's par.
+  Virtual only (rule 7).
+- **Places vary between courses.** The creator wants to swap places "sometimes": different courses use different
+  places (yard, alley, dirt road, market, football pitch, river bank...). The first course is "Back Yard to School Gate".
+
+## Still proposed: ask the creator
 - **The Killer on a long course:** the Killer starts at the launch spot by the hole and hunts back up the course;
-  runners keep racing for the hole to take the Killer role. Match length gets measured in M5 before any rule changes.
+  runners keep racing for the hole to take the Killer role. Measure match length in playtests before any rule change.
