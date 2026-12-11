@@ -1,133 +1,119 @@
-# TOPCAPGO — course design (the golf-style vision)
+# TOPCAPGO — course design (golf-style journeys)
 
-> **Codex · 10 December 2026.** The owner approved Back Gate Bend and four-player local competition ahead of art. The new match is implemented and awaits phone playtesting. The earlier 90-unit single-cap plan below is retained for reference. See PLAYTEST_LOG.md for current results.
-
-> **Status: proposal, waiting for the creator's sign-off (written 2026-12-09).** Nothing here is built yet.
+> **Status: redesign, waiting for the creator's sign-off (2026-12-11).** Replaces the 2026-12-09 plan and the
+> Back Gate Bend yard as the direction for courses. Nothing in this redesign is built yet.
 > Where this doc says "proposed", it is a default for the creator to confirm or change, not a confirmed rule.
 
-## Why this changed
-After playing M2 on their iPhone the creator said the game plays, but:
-- the hole at about 3 shots is not hard enough, it should be harder;
-- the arena and obstacles are basic and ugly;
-- they never pictured the game set in one place. It should be **like golf: travelling across a much larger course to a
-  far-off destination.**
+## Why it changed again
+The creator played Back Gate Bend (Codex build, 24 × 16 yard, four players) on 2026-12-11:
+- The shots feel fine (no haptics or sound yet, that's expected).
+- **The courses are disappointing: "they don't seem to go anywhere, not challenging or destination, just the same
+  rectangle, just overcrowded with obstacles."**
 
-So a match no longer happens in one small yard. It happens on a **course**: the caps start at a **tee**, travel a long
-route full of obstacles, and race for the **destination hole** at the far end. The Sqobhingo rules stay: first whole
-cap in the hole becomes the Killer, then the Killer hunts, last cap standing wins.
+What went wrong, in design terms:
+1. **The play area was a rectangle and the "course" was walls inside it.** You can see and reach everything from
+   everywhere, so there is no journey. A route drawn with obstacles inside a box still feels like a box.
+2. **It was small.** 24 × 16 units is two to three full-power light flicks across. Scripted routes took 4–6 shots.
+3. **Obstacles did all the work.** Lots of short walls make a maze, not a place. Each one is small, so none of them
+   is memorable, and the screen looks cluttered.
+4. **No destination.** The hole was a walled box in one corner, not a place you can see from the start and travel to.
 
-## What carries over unchanged
-- The cap physics, light/heavy caps, settling and the harness (M1).
-- The pool-style controls: one finger orbits the camera round your cap (that's your aim), up/down tilts, pinch zooms,
-  side power meter (drag down, release). Same scheme on every course.
-- The hole itself: real opening, bevelled lip, "whole footprint + deep enough + slow enough" capture (M2).
-- Surfaces as damping zones, out of bounds with nearest-edge placement, the yard-from-child-nodes way of building
-  (`Block`, `SurfaceZone`, `StartZone`, `Hole`). Concrete Alley's hole court becomes the model for a course's
-  final **green**.
+## The new rules of thumb for every course
+1. **The ground is the course.** A course is a long, winding **strip of ground** with nothing either side
+   (gutter, grass verge, the road). Its edges, bends and width make the challenge, not walls dropped inside a box.
+   If you deleted every obstacle, a course should still be a clear route from start to finish.
+2. **It travels.** At least 120 units of route (about 12 m at cap scale), through **4–5 different places** in a row.
+   You leave each place behind and don't come back to it.
+3. **You can see where you're going.** The hole sits at a landmark (under a tall tree, by the school gate) with a
+   tall flag that's visible from the tee. The route winds so you can't shoot straight at it.
+4. **One big idea per place.** Each stretch has one memorable feature (a narrow alley, a downhill lane, a drain to
+   cross, a ramp up). At most 3–4 obstacle pieces per stretch. Fewer, bigger, clearer.
+5. **Mistakes cost shots.** Narrow stretches with out of bounds on both sides, hazards that send you back, and a
+   protected green. Being careful is slower but safer; taking risks can save 2–3 shots or cost 3.
+6. **You always know how far you've come.** Distance to the hole on the HUD, a name banner when you enter each place
+   (`THE ALLEY`), and the overview map.
 
-## The shape of a course
-A course is a chain of **segments** laid end to end, like a golf hole, from the tee to the green.
+## The first real course: "Back Yard to School Gate" (proposed)
+A childhood walk: from the back step of a house, through the yard, down the alley, across the dirt road, up the
+ramp into the school grounds, to the hole under the big tree by the gate. Map: `docs/course_maps/back_yard_to_school_gate.svg`.
 
-```
- TEE ──▶ segment 1 ──▶ segment 2 (bend) ──▶ segment 3 ──▶ GREEN (hole)
- 4 start spots   narrows, gates, hazards, surfaces   walled court, like Concrete Alley
-```
+| # | Place | Length | Width | The one idea | Main risk |
+|---|---|---|---|---|---|
+| Tee | **The back step** | — | 8 | 4 start spots on a concrete slab; the flag is visible far away | — |
+| 1 | **The yard** | ~30 | 10–14 | Open and easy. Learn distance. Leave through the **yard gate**, 3 cap-widths wide | Clip the gate post, lose a shot |
+| 2 | **The alley** | ~40 | 4–5 | Long narrow lane between walls, open gutter all along one side, slight downhill so caps run on, a sharp bend at the end | Too much power on the slope: into the gutter or past the bend |
+| 3 | **The dirt road** | ~25 | 12 | Rough dirt and sand slow you down. A **drain** runs along it. Plank bridge the long way, or cut across the drain | Stop in the drain: back to where the shot started |
+| 4 | **The ramp** | ~20 | 6 | A ramp up onto the raised school ground. Too soft and the cap rolls back down | Rolling back costs the shot |
+| Green | **Under the tree** | ~15 | 10 | Low ring wall round the hole with two openings, hole on a slight mound so slow caps drift off the lip | Lip-outs |
 
-- **Tee:** 4 start spots side by side, like Concrete Alley's numbered rings.
-- **Fairway segments:** each is a rectangular (or later angled) pad of play area. Typical segment: 10–14 units wide,
-  15–30 units long. Segments join at **bends** (45–90°) so there is never one long straight line from tee to hole.
-- **Green:** a walled court round the hole with a few entries, like Concrete Alley's pinwheel court, so the last few
-  shots are about precision, not power.
-- **Out of bounds** is everything outside the union of the segments (the gutter, the road, the grass verge). The rule
-  doesn't change: a cap that leaves is placed at the nearest legal edge point once it settles and the shot counts.
-  On a long course "nearest edge" is just nearest on the segment the cap left from.
+- **Total route about 130 units.** A full-power light flick is about 11 units on smooth concrete and much less on
+  dirt, so **par about 14**; a decent player maybe 16–20, a careless one 25+.
+- **Two routes** where it matters: the drain shortcut vs. the bridge, and on the green the near opening (narrow) vs.
+  the far one (wide).
+- Obstacle count for the whole course: about 12 pieces (gate posts, bend wall, bridge, drain edges, ring wall,
+  a tap stand, a washing-line pole, a crate or two). Back Gate Bend had 15 walls in a yard a fifth of the size.
 
-### How long
-World scale stays 1 unit ≈ 10 cm. Measured full-power flicks on smooth concrete: **light ≈ 10.9 units, heavy ≈ 4.2**.
+### Feel of the journey with four players
+- Everyone tees off from the back step and spreads out along the route; at any moment players are in different
+  places, which is where the race feeling comes from.
+- The first cap into the hole becomes the Killer at the launch spot by the tree and **hunts back up the course**
+  towards the others, who are still coming. Runners near the green are in danger; runners far back have time.
+  Touch rules for the Killer are being settled separately (the creator wants any contact with the Killer to kill).
+- Match length gets measured in playtests; if it drags, the fix is a shorter course, not a rule change.
 
-| | Concrete Alley (M2) | Proposed greybox course (M3) | Later courses |
-|---|---|---|---|
-| Route length, tee to hole | ~8 units | **~90 units** (about 9 m) | 60–200 units |
-| Play area | 16 × 10 | about 30 × 50 with bends | varies |
-| Best case shots (perfect play) | 3 | **8–10** (par) | par 6–15 |
-| Typical shots for a decent player | 4–6 | 12–16 | — |
+## Difficulty toolbox (in the order to try them)
+1. **Width and edges.** Narrow strips with out of bounds on both sides. Cheapest, clearest, most effective.
+2. **Bends.** A sharp bend after a long straight punishes too much power.
+3. **Slopes.** Downhill speeds caps up, uphill needs a firmer flick, ramps can roll you back. New physics: the cap's
+   tilt is locked so it slides flat, so slopes get tested first (see M3).
+4. **Surfaces.** Concrete fast, dirt slower, sand very slow. Makes light vs heavy a real choice per stretch.
+5. **Hazards.** A drain or puddle; stop in it and you go back to where that shot started (proposed rule).
+6. **Out of bounds that costs something.** Today a cap that leaves goes to the nearest edge and the shot counts. On
+   a narrow course that often loses nothing. **Proposed: out of bounds also adds one penalty shot** (like golf).
+   This changes confirmed rule 8, so it needs the creator's yes.
+7. **A protected green** (ring wall, mound, lip).
+8. Later: moving things (a swinging gate, a rolling ball), wind, night.
 
-The real cap scale (radius 0.25 = 2.5 cm) means a 90-unit course is a long alley or a backyard, which fits the
-childhood setting: across the yard, down the alley, past the drain, to the hole by the gate.
+## The camera on a long course
+Controls stay exactly as they are (orbit to aim, tilt, pinch zoom, side power meter).
+- **Start of your turn:** the camera sits behind your cap looking **along the route** (towards the next waypoint), not
+  straight at the hole, so you see the next bit of the journey.
+- **Zoom-out ceiling per course stretch,** high enough to see the current place and the next bend, not the whole
+  course. The cap never turns into a dot.
+- **Map button:** a top-down map of the whole course with every cap, the hole and the place names. Tap again to come back.
+- **Flag and arrow:** the tall flag at the hole is always visible; an arrow at the screen edge points to it with the
+  distance when it's off screen.
+- **Between turns:** glide to the next player if close, quick fade cut if far. Never a long sweep, never a spin.
 
-## Difficulty: what makes it harder than M2
-Harder should mean **more decisions and more ways to lose shots**, not just more distance. Tools, roughly in the
-order we'd add them:
+## How courses get built
+- A course is a scene in `scenes/courses/` made of **path pieces**: `CoursePiece` (a strip of ground with length,
+  width, bend angle, slope, surface), placed end to end, plus a few `Block`, `Hazard`, `Hole`, `HoleFlag`,
+  `Waypoint` and `PlaceName` nodes. The course builds one seamless floor collision mesh, the out-of-bounds edges and
+  the visuals from them. Designing a new course is mostly choosing and chaining pieces.
+- Per-course config (`config/courses/*.tres`): par, place names, camera ceiling per stretch, penalty rules.
+- The art pass (M4) dresses the places: the house wall and step, the alley walls, the dirt road, the school fence,
+  the tree. Art from code and built-in meshes only, from the creator's inspiration.
 
-1. **Length and bends.** You can't see or shoot the hole from the tee. A good player plans the route.
-2. **Narrow gates.** Gaps 2–3 cap-widths wide between walls or crates. A fast shot that clips the side loses the line.
-3. **Surfaces.** Smooth concrete (fast), rough concrete, sand, gravel. Light caps fly on concrete, heavy caps plough
-   through sand better. This makes the cap swap (rule 1) a real tactical choice.
-4. **Hazards that cost you.** A drain or puddle, crossable at speed but a cap that stops in it is "in the hazard".
-   **Proposed:** it goes back to where that shot started and the shot still counts. This is a *new rule* and needs
-   the creator's yes before it's built (see GAME_RULES.md, "Proposed for courses").
-5. **Risky shortcuts.** A short route along the out-of-bounds edge or through a narrow gate, and a safe longer route
-   round. Fits the M2 rule of "at least two routes".
-6. **Slopes and ramps** (low kerbs, a plank). New physics: the cap's tilt is locked so it slides flat like a puck,
-   and slopes may fight that. The greybox tests one gentle slope; if it misbehaves, slopes wait.
-7. **A harder hole.** The hole on a slightly raised green with a lip, or a smaller pit radius; all already in
-   `config/hole.tres`. Tuned last, once the course itself feels right.
-8. **Later (not in M3):** moving obstacles, wind, night courses.
+## Checks the harness runs on every course
+- **No shortcut:** from every point on the route, no single shot ends more than one place further on.
+- **Every place is reachable** and both routes of every split lead on.
+- **Par bot:** a bot aiming at waypoints with a small power sweep needs at least par shots.
+- **No snags:** caps never stop on a seam between pieces, never tilt past the M1 limit on slopes, never creep at rest.
+- **Out of bounds on bends** puts the cap on the edge of the piece it left.
+- **Obstacle budget:** at most 4 obstacle pieces per stretch (a warning, so courses don't drift back into mazes).
 
-**Guard rails the harness keeps checking:** no single shot from the tee reaches the green, no shot skips a segment
-(the sweep from M2 extended to every segment entry), at least two routes through each segment, and a simple bot
-that aims at waypoints needs at least `par` shots.
-
-## The camera over long distances
-The controls don't change. What changes is what the camera has to show on a course 5–10 times larger.
-
-- **Your view stays centred on your cap.** Orbit to aim, tilt, pinch to zoom, exactly as now.
-- **Zoom-out has a ceiling per course** (`max_distance` per course instead of one global value) high enough to see
-  the current segment and the next bend, not the whole course. Rising higher on a phone screen makes the cap a dot.
-- **Course overview button.** One tap rises to a fixed top-down map of the whole course: tee, route, hazards, the
-  hole, every cap. Tap again (or after 3 s) to come back to your cap. No auto-flyovers mid-match, to keep the
-  creator's "no dizziness" rule.
-- **Hole marker.** A tall flag at the hole, plus a small arrow on the screen edge pointing to it (with distance in
-  units) when it is off screen. Same idea later for the Killer and the other caps.
-- **Following a long shot.** The existing shot-follow pans after the cap. For a full-power light shot (~11 units, ~3 s)
-  that's fine. It never rotates during the follow.
-- **Between turns (from M5, with several players):** the camera glides to the next player's cap if it's close
-  (under ~15 units), otherwise a quick fade cut, so long gaps never mean a long sweep. "Camera: Still" toggle as planned.
-- **Performance:** a bigger course means more geometry. Keep the far plane and shadow distance tied to zoom, keep
-  segments as simple meshes, and check 60 fps on the iPhone 15 Pro from the greybox onwards.
-
-## Turns on a course
-The confirmed turn rules don't change (rule 2: fixed circle, one flick per turn, eliminated players skipped).
-
-- **Order:** fixed circle P1 → P2 → P3 → P4, like now. Golf's "farthest from the hole plays first" is an option for
-  later, not proposed.
-- **Everyone tees off** from their numbered start spot on the tee, then plays from wherever the cap stopped.
-- **Shot counter** per player, shown against the course's par. Virtual only (rule 7).
-- **Becoming the Killer** works as now: first whole cap in the hole, moved to the launch spot beside the hole, one bonus
-  shot, then normal order resumes.
-- **Open question: the Killer on a long course.** The Killer starts at the hole, but the other caps may be scattered
-  50+ units back up the course. Options, for the creator to pick:
-  - (a) **Hunt back up the course** (simplest, most like real Sqobhingo): the Killer flicks back towards the runners,
-    runners keep racing for the hole to steal the Killer role. Matches may get long.
-  - (b) **Runners keep racing, Killer guards the green:** same as (a) but play naturally bunches at the green.
-    No new rule; it's what (a) turns into if courses end in a tight green.
-  - (c) A shorter "arena" at the end of each course where the hunt happens. Adds a rule; not proposed.
-  Proposed default: **(a)**, and we measure match length in M5. If it's too long, courses get shorter or tighter
-  greens, before changing any rule.
-
-## Building courses
-- Each course is a scene in `scenes/courses/` made of child nodes, like the yards are now: `CourseSegment`
-  (a pad of play area, size, rotation, surface), `Block`, `SurfaceZone`, `Hazard`, `StartZone` (tee spots),
-  `Hole`, `HoleFlag`, `Waypoint` (for the bot and later AI). The course builds floor collision, out-of-bounds edges
-  and visuals from them at load, so a course is edited by dragging pieces in the Godot editor.
-- Floor collision stays seamless (one triangle mesh per course floor, like the M2 hole), because overlapping boxes at
-  floor level catch slow caps (M2 lesson).
-- Per-course config resource (`config/courses/*.tres`): par, camera zoom ceiling, overview framing, out-of-bounds
-  apron width.
-- Art comes from code and built-in meshes (CLAUDE.md), styled from the creator's inspiration in the art pass (M4).
+## What carries over from M1–M3
+Cap physics, light/heavy, settling, the pool-style controls, the M2 hole and its capture rule, surfaces as damping
+zones, out-of-bounds placement, the four-player match, turn order and HUD from Back Gate Bend. Back Gate Bend stays
+playable as a small practice yard until the new course replaces it.
 
 ## What we need from the creator
-1. Sign-off on this direction, or changes.
-2. **Inspiration images:** places (alleys, yards, school grounds, markets, township streets, whatever you pictured),
-   colours, games whose *look* you like. These shape M4; we copy mood and palette only, never another game's art.
-3. Answers to the open questions: drain/hazard rule, Killer on a long course, target match length on a phone.
+1. Does this course sound like the journey you pictured? Change any place, add your own (a market, a football
+   pitch, a river bank), or swap the order.
+2. Proposed rules: **out of bounds = nearest edge + one penalty shot**; **drain = back to the shot's start**.
+3. Inspiration images of real places like these, for the art pass.
+
+## History
+- 2026-12-09: first golf-style plan (90-unit greybox course, one cap). Not built as written.
+- 2026-12-10: Codex built Back Gate Bend (24 × 16 yard) and four-player local matches instead.
+- 2026-12-11: creator found Back Gate Bend "the same rectangle, overcrowded with obstacles". This redesign.

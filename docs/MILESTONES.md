@@ -1,34 +1,35 @@
 # TOPCAPGO milestones
 
-> **Codex · 10 December 2026.** The owner approved Back Gate Bend and four-player local competition ahead of art. The new match is implemented and awaits phone playtesting. The earlier 90-unit single-cap plan below is retained for reference. See PLAYTEST_LOG.md for current results.
-
 Make one course feel great to play before anything else.
 Each milestone ends with the creator playing it **on their iPhone**. The milestone isn't finished until they have.
 
 > **Revised 2026-12-09** after the creator played M2: the game is now golf-style, travelling across a large course
 > to a far-off hole, instead of one fixed yard. See `docs/COURSE_DESIGN.md`. M3 onwards are renumbered.
-> **The revised plan is waiting for the creator's sign-off. Don't start M3 until the creator gives it.**
+> **Revised again 2026-12-11:** Codex built Back Gate Bend (a 24 × 16 yard) and four-player local matches. The creator
+> found the yard "the same rectangle, overcrowded with obstacles", not a journey. M3 is now a real journey course
+> played with that four-player match. **Waiting for the creator's sign-off. Don't start M3 until the creator gives it.**
 
 | # | Milestone | Ends when |
 |---|-----------|-----------|
 | M1 | **Physics sandbox:** cap, concrete, wall, pool-style camera and power meter, harness | Done (signed off 2026-12-08) |
 | M2 | **Concrete Alley + hole** | Done (creator played it 2026-12-09: "the game plays", wants harder, bigger, golf-like) |
-| **M3** | **Greybox test course:** one long course, tee to far-off hole, obstacles, long-distance camera, par | Creator plays it on iPhone and says length, difficulty and camera are right |
+| (M3a) | **Back Gate Bend + four-player match** (Codex) | Built 2026-12-10; creator played it 2026-12-11: shots fine, yard rejected as a course |
+| **M3** | **First journey course** "Back Yard to School Gate" (greybox): ~130 units through 5 places, long-distance camera, par, four players | Creator plays it on iPhone and says it feels like a journey, is challenging, and the camera works |
 | M4 | **Art pass** from the creator's inspiration, on the greybox course | Creator says it looks right on iPhone at 60 fps |
-| M5 | **Full rules, pass-and-play** (4 human players on one phone) on the course | All rule acceptance tests pass, match length measured |
+| M5 | **Finish the rules** on the course (most built in M3a; penalties, hazards, measured match length) | All rule acceptance tests pass, match length measured |
 | M6 | **AI opponents** (3 simple AIs) | AI obeys turns, aims imperfectly, never cheats physics |
 | M7 | **Feel and presentation** | Halos, elimination effects, sound, banners, haptics |
 | M8 | **More courses + TestFlight** | 2–3 courses, stable build shared with testers |
 
-## M3 — Greybox test course
-Full spec in `docs/M3_SPEC.md`. In short:
-- One course about 90 units from tee to hole, 3–4 segments with bends, a walled green round the hole.
-- Plain grey blocks on purpose: this milestone tests layout, length, difficulty and camera, not looks.
-- Narrow gates, two routes per segment, surfaces (smooth, rough, sand, gravel), one hazard, one gentle slope test.
-- Long-distance camera: per-course zoom ceiling, course overview button, hole flag and off-screen arrow.
-- Shot counter against par. Still one cap and no turns.
-- Harness: no one-shot green, no segment skipped, routes per segment, a waypoint bot needs at least par shots,
-  60 fps check on device.
+## M3 — First journey course
+Full spec in `docs/M3_SPEC.md`, design in `docs/COURSE_DESIGN.md`, map in `docs/course_maps/`. In short:
+- One winding strip of ground about 130 units long: back step, yard, downhill alley, dirt road with a drain, ramp
+  up, green under the tree. Everything off the strip is out of bounds.
+- One big idea per place, at most 4 obstacle pieces per place. The hole's flag is visible from the tee.
+- Slopes tested first; if the flat-sliding cap can't handle them, kerbs and steps instead.
+- Long-distance camera: look along the route, zoom ceiling per place, Map button, flag and off-screen arrow.
+- Played with the existing four-player match. Shots against par per player, place-name banners.
+- Harness: slopes, no shortcut, routes, hazard, par bot, out of bounds on bends, obstacle budget. 60 fps on device.
 
 ## M4 — Art pass
 - Starts from the creator's inspiration images. First a short style guide (`docs/ART_STYLE.md`): palette, materials,

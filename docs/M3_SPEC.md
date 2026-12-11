@@ -1,87 +1,72 @@
-# M3 — Greybox test course
+# M3 — First journey course: "Back Yard to School Gate" (greybox)
 
-> **Codex · 10 December 2026.** The owner approved Back Gate Bend and four-player local competition ahead of art. The new match is implemented and awaits phone playtesting. The earlier 90-unit single-cap plan below is retained for reference. See PLAYTEST_LOG.md for current results.
+> **Status: spec only, waiting for the creator's sign-off (rewritten 2026-12-11).** Replaces the 2026-12-09 greybox
+> plan and follows the creator's verdict on Back Gate Bend ("the same rectangle, overcrowded with obstacles").
+> Design and reasons: `docs/COURSE_DESIGN.md`. Map: `docs/course_maps/back_yard_to_school_gate.svg`.
+> The milestone ends when the creator plays it on their iPhone and says it feels like a journey, is challenging, and
+> the camera works.
 
-> **Status: spec only, not started (2026-12-09). Waiting for the creator's sign-off on `docs/COURSE_DESIGN.md`.**
-> The milestone ends when the creator plays it on their iPhone and says the length, difficulty and camera are right.
+**Goal:** one long course that travels through five places to a hole you can see from the start, played with the
+existing four-player match. Grey shapes on purpose (with simple colour per surface); the art comes in M4.
 
-**Goal:** one long golf-style course, tee to far-off hole, that is fun and genuinely hard to get round with one cap.
-Grey blocks on purpose. This milestone answers "is the course the right size and difficulty, and can you find
-your way round it on a phone?" The art comes in M4.
+**Not in M3:** AI, final art, sound, haptics, more courses, menus.
 
-**Not in M3:** turns, more than one cap on the course, AI, the Killer, halos, menus, more than one course, final art.
+## The course: `scenes/courses/back_yard_to_school_gate.tscn`
+Starting numbers; the harness and playtests tune them. 1 unit ≈ 10 cm.
 
-## The course: `scenes/courses/greybox_course.tscn`
-Numbers are starting points; the harness and the creator's playtest tune them.
+| Place | Shape | Ground | Features |
+|---|---|---|---|
+| Tee: back step | 8 × 6 slab | smooth concrete | 4 start spots side by side |
+| 1 · The yard | ~30 long, 10–14 wide | smooth concrete | a tap stand and a washing-line pole; exits through a gate gap 3 cap-widths (1.5 units) wide |
+| 2 · The alley | ~40 long, 4–5 wide, 3° downhill | smooth concrete | walls on one side, an open gutter (out of bounds) on the other, a wall at a sharp 90° bend at the end |
+| 3 · The dirt road | ~25 long, 12 wide | dirt (rough), a sand patch | a drain crossing the road (hazard), a plank bridge 2 units wide over it at one side |
+| 4 · The ramp | ~20 long, 6 wide, rising about 1.5 units | rough concrete | too soft and the cap rolls back down |
+| Green: under the tree | about 15 × 10 | smooth concrete | the M2 hole on a slight mound, a low ring wall with a narrow near opening and a wide far one, a tall flag |
 
-```
-                                 ┌───────────── GREEN ─────────────┐
-                                 │  walled court, 3 entries, hole   │
-                                 └──────────────▲──────────────────┘
-                                                │ segment 4: 20 long, slope test, sand trap
-  ┌──── segment 2: 25 long, two routes ────┐    │
-  │ safe wide route   |  narrow gate route ├────┘ bend 90° (segment 3: 15 long, drain across it)
-  └───────────▲───────────────────────────┘
-              │ bend 45°
-  segment 1: 20 long, staggered crates, rough patch
-              ▲
-        TEE (4 start spots)
-```
-
-- **Total route:** about 90 units tee to hole. Segments 10–14 units wide.
-- **Tee:** 4 numbered start spots, same `StartZone` as M2.
-- **Segment 1 (straight, ~20):** staggered crates so no full-power line goes straight through, a rough patch.
-- **Segment 2 (~25, after a 45° bend):** a split. A wide safe route round a long wall, and a narrow gate route
-  (gap about 2.5 cap-widths) next to the out-of-bounds edge that saves 1–2 shots.
-- **Segment 3 (~15, after a 90° bend):** a **drain** across most of the width with a plank bridge on one side.
-  Hazard behaviour per the creator's answer (proposed: stop in it, go back to the shot's start, shot counts).
-- **Segment 4 (~20):** one gentle slope (2–4°) to test slopes with the tilt-locked cap, a sand trap guarding the
-  direct line to the green.
-- **Green:** a walled court like Concrete Alley's, 3 entries, the M2 hole and `config/hole.tres` as they are.
-- **Out of bounds:** everything outside the segments' union. Gravel apron outside, nearest-edge placement, shot counts.
+- Route about 130 units; **par 14** to start (the par bot and playtests decide).
+- Out of bounds is everything off the strip, including the house the route bends round.
+- At most 4 obstacle pieces per place.
 
 ## New pieces (`scripts/`)
-Kept to what the course needs. Same "child nodes of the course root" approach as M2's yard.
-- `course.gd` (replaces `yard.gd` for courses, shares its out-of-bounds logic): builds one seamless floor collision
-  mesh for all segments plus the green's hole cut, the out-of-bounds edges and the apron.
-- `course_segment.gd`: a pad of play area (size, position, rotation, default surface).
-- `hazard.gd` + `config/hazards/drain.tres`: an area; a cap that *settles* inside it is in the hazard. Crossing at
-  speed is fine.
-- `hole_flag.gd`: tall flag at the hole, visible from anywhere on the course.
-- `waypoint.gd`: marks the route, used by the harness bot and later by the AI.
-- `config/courses/greybox_course.tres`: par, camera zoom ceiling, overview framing, apron width.
-- Concrete Alley and the M1 sandbox stay in the repo for their harness checks.
+- `course.gd`: builds one seamless floor collision mesh from the pieces (slopes and bends included, with the hole cut
+  into the green), the out-of-bounds outline, the gravel apron and simple visuals. Shares out-of-bounds placement
+  with `yard.gd` (nearest edge of the piece the cap left).
+- `course_piece.gd`: a strip of ground: length, start/end width, turn angle, rise, surface, place name.
+- `hazard.gd` + `config/hazards/drain.tres`: a cap that settles inside goes back to its shot's start
+  (only if the creator confirms the rule; until then it's out of bounds).
+- `hole_flag.gd`: tall flag visible from the tee.
+- `waypoint.gd`: marks the route for the camera, the par bot and later the AI.
+- `config/courses/back_yard_to_school_gate.tres`: par, camera ceiling per place, penalty settings.
+- The four-player match (`back_gate_match`) loads a course scene instead of the Back Gate Bend yard. Back Gate Bend
+  stays as a small practice yard.
 
-## Camera (`scripts/camera_controller.gd`)
-Controls unchanged. Additions:
-- Zoom ceiling and far pitch come from the course config instead of one global value.
-- **Overview button** on the HUD: rises to a fixed top-down framing of the whole course, shows every cap and the
-  hole; tap again or wait 3 s to return to your cap. Moves are short and never spin.
-- **Off-screen hole arrow** at the screen edge with the distance to the hole.
-- Far plane and shadow distance follow the zoom level so the bigger course stays at 60 fps.
+## Camera and HUD
+- Turn start: behind the active cap, looking along the route to the next waypoint.
+- Zoom ceiling per place; **Map** button for the whole-course view with every cap; flag always visible; off-screen
+  arrow to the hole with distance.
+- Between turns: glide if the next cap is within ~15 units, quick fade cut otherwise.
+- HUD: each player's shots against par, distance to the hole, a place-name banner on entering each place.
 
-## HUD
-- Shot counter against par: `Shot 7 · Par 9`. At the hole: `IN THE HOLE in 12 (par 9)`.
-- Overview button. Start N cycles the 4 tee spots. Reset, cap swap and debug shot as before.
-- Debug readout adds the current segment, distance to the hole, hazards this run.
+## Physics risk to check first
+The cap's tilt is locked so it slides flat. Before building the whole course, a test slope (3° and 6°) and a ramp
+join must show: caps don't tilt past the M1 limit, don't creep at rest, don't snag at the join, and a soft shot
+up the ramp rolls back. If slopes fail, the alley becomes flat with a fast surface and the ramp becomes steps
+the cap must be flicked up with enough power over a low kerb, and the creator is told.
 
 ## Harness additions (`tests/shot_harness.tscn`)
-M1 and M2 checks stay. New, on the greybox course:
-12. **No one-shot green:** sweep angles × powers × both caps from every tee spot. No shot ends on the green or in the hole.
-13. **No skipped segment:** from points across each segment's entry, no single shot ends past the next segment's entry.
-14. **Routes:** segment 2's narrow gate and safe route both lead on (a shot through each ends in the next segment).
-15. **Hazard:** a cap that settles in the drain is sent back to its shot's start; one that crosses it fast is not.
-16. **Slope:** caps settle on the slope without tilting past the M1 tilt limit and without creeping. If this fails,
-    the slope is removed and the result recorded.
-17. **Par bot:** a simple bot aims at the next waypoint with the best of a small power sweep. Its shot count is
-    printed and must be at least par (so par isn't trivially beaten by a straight-line bot).
-18. **Out of bounds on a bend:** a cap leaving on the outside of a bend is placed on the right segment's edge.
+12. **Slopes:** settle, no tilt, no creep, no snag at joins; soft ramp shot rolls back.
+13. **No shortcut:** sweeps from points along each place; no shot ends more than one place further on.
+14. **Routes:** the drain shortcut and the bridge both lead on; both green openings lead to the hole.
+15. **Hazard:** a cap that stops in the drain is handled as decided; a fast crossing is not.
+16. **Par bot:** aims at waypoints with a small power sweep; its shot count is printed and must be at least par.
+17. **Out of bounds on bends and slopes** places the cap on the right piece's edge.
+18. **Obstacle budget:** warn if any place has more than 4 obstacle pieces.
 
 ## Device checks
-- Build to the iPhone 15 Pro as in M2. Record fps on the tee, mid-course and at the green (target 60).
-- Not done until the creator has played it and their notes are in `docs/PLAYTEST_LOG.md`.
+Build to the iPhone 15 Pro. Record fps on the tee, in the alley and on the green (target 60). Not done until the
+creator has played a four-player match on it and their notes are in `docs/PLAYTEST_LOG.md`.
 
-## Questions to settle before or during M3
-- Hazard rule for the drain (proposed: back to the shot's start, shot counts).
-- Par for the greybox course (proposed 9; the bot and playtests decide).
-- Whether the heavy cap should be able to skim the hole at full power (open since M2).
+## Questions for the creator
+- Does this route feel like the journey you pictured? Any places to add or swap?
+- Out of bounds: nearest edge **plus one penalty shot** (changes rule 8)?
+- Drain: back to where the shot started, shot counts?
