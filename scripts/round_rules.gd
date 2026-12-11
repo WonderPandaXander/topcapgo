@@ -19,12 +19,13 @@ func finish_shot(scored: bool, contacts: Array[int]) -> Array[int]:
 		return eliminated
 	shots[active] += 1
 	bonus = false
-	if active == killer:
+	# contacts: caps that touched the Killer this shot, whoever was shooting.
+	if killer >= 0:
 		for other in contacts:
-			if other != active and alive[other]:
+			if other != killer and alive[other]:
 				alive[other] = false
 				eliminated.append(other)
-	elif scored:
+	if active != killer and alive[active] and scored:
 		killer = active
 		bonus = true
 		return eliminated

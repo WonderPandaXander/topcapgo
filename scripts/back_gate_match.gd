@@ -156,14 +156,20 @@ func _shot_started() -> void:
 	_lock()
 
 
+## Any touch between the Killer and another cap, on any player's shot, kills the other cap.
 func _contact(body: Node, index: int) -> void:
-	if phase != Phase.MOVING or index != rules.active or index != rules.killer:
-		return
-	if not body is CapPhysics:
+	if phase != Phase.MOVING or rules.killer < 0 or not body is CapPhysics:
 		return
 	var other := caps.find(body)
-	if other >= 0 and not _contacts.has(other):
-		_contacts.append(other)
+	if other < 0:
+		return
+	var victim := -1
+	if index == rules.killer:
+		victim = other
+	elif other == rules.killer:
+		victim = index
+	if victim >= 0 and not _contacts.has(victim):
+		_contacts.append(victim)
 
 
 func _physics_process(delta: float) -> void:

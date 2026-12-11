@@ -1,7 +1,7 @@
 # TOPCAPGO
 
 **Codex · 10 December 2026 · Back Gate Bend**
-Four-player landscape pass-and-play. Open project.godot and press F5. Drag across the yard to aim, pinch to zoom and pull the left meter down to shoot. Map shows the full yard. Tap Cap to change weight. Reach the hole on your turn for the Killer title and one bonus. Only direct hits by the Killer during their shot eliminate. Last cap wins.
+Four-player landscape pass-and-play. Open project.godot and press F5. Drag across the yard to aim, pinch to zoom and pull the left meter down to shoot. Map shows the full yard. Tap Cap to change weight. Reach the hole on your turn for the Killer title and one bonus. Any cap that touches the Killer, on anyone's shot, is out. Last cap wins.
 
 The current match starts in `scenes/back_gate_match.tscn`. The original Concrete Alley solo scene and tests remain available. Run the new integration test with `$GODOT --headless --path . --fixed-fps 60 res://tests/back_gate_match.tscn`. See docs/PLAYTEST_LOG.md for the Codex test record.
 

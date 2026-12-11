@@ -805,3 +805,11 @@ Owner approved course mastery and competitive play equally, the four-player prot
 Godot 4.7.2 headless tests passed for the M1/M2 shot harness, solo input and tests/back_gate_match.tscn. Scripted Light routes took four and six shots with rivals held still. Match checks covered the P3 bonus then P4, transfer, re-entry, indirect contacts, a displaced runner, blocked launch, edge placement, a winner and rematch. The initial camera was widened to show all four caps. No human match timing yet.
 
 Exported the iOS debug Xcode project and verified the game pack contains the match and yard. Godot logged macOS certificate lookup and editor settings write errors. Windowed launch failed during macOS app initialisation. Graphics, frame rate, signing and touch feel await device verification. Next playtest checks whether a nearby rival changes a player's route and whether players want a rematch.
+
+## Back Gate Bend on iPhone · 11 December 2026 · owner notes
+
+- Played on the iPhone 15 Pro. Shots feel fine for now (no haptics or sounds yet).
+- Rule change: touching the Killer at all should kill, whether the Killer hits you or you bump into them. Built and covered by
+  tests/back_gate_match.tscn ("runner bumping into the Killer is out", "cap knocked into the Killer is out").
+- Courses disappointing: they don't go anywhere, no challenge or destination, the same rectangle overcrowded with obstacles.
+  Course redesign is being handled separately.

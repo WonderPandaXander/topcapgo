@@ -122,6 +122,24 @@ func _ready() -> void:
 	await _ticks(5)
 	_check(game.rules.alive.count(true) == 4 and game.rules.killer == -1 and caps[1].visible and hud.meter.enabled, "rematch restores all caps")
 
+	# Any touch with the Killer kills the other cap, on anyone's shot.
+	game.new_round()
+	rules = game.rules
+	rules.killer = 1
+	caps[0].reset_to(Vector3(-9, 0, 4))
+	caps[1].reset_to(Vector3(-7.5, 0, 4))
+	game._focus_player()
+	await _shoot(Vector3.RIGHT * 4)
+	_check(not rules.alive[0] and rules.alive[1] and rules.killer == 1 and rules.active == 1, "runner bumping into the Killer is out")
+	rules.active = 2
+	caps[1].reset_to(Vector3(-7.9, 0, 6))
+	caps[2].reset_to(Vector3(-10, 0, 6))
+	caps[3].reset_to(Vector3(-9, 0, 6))
+	game._focus_player()
+	await _shoot(Vector3.RIGHT * 4)
+	_check(rules.alive[2] and not rules.alive[3] and rules.killer == 1, "cap knocked into the Killer is out, shooter who never touched survives")
+	_check(rules.winner() < 0 and rules.alive.count(true) == 2, "match goes on with two caps")
+
 	await _route(0, [Vector2(-1.55, 0.31), Vector2(4.95, -4.65), Vector2(7.05, -4.65), Vector2(8, -4)])
 	await _route(3, [Vector2(-0.8, 5.95), Vector2(6.95, 5.8), Vector2(10.1, -1.25), Vector2(7, -1.1), Vector2(7, -3.45), Vector2(8, -4)])
 	print("BACK GATE MATCH ", "PASS" if failures == 0 else "FAIL")

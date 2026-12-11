@@ -13,7 +13,8 @@ Based on Sqobhingo. **Don't change these quietly.** If something seems wrong, as
    (e.g. P3 scores → P3 bonus shot → P4's normal turn).
 5. If another surviving player reaches the hole, they become the new Killer. The old Killer becomes a
    **blue-halo** runner. There's never more than one Killer.
-6. If the Killer's cap physically hits another cap during the Killer's shot, that cap is eliminated for the rest
+6. If the Killer's cap and another cap touch at all, on anyone's shot (the Killer hits it, or it bumps into the Killer),
+   that cap is eliminated for the rest
    of the round. Its halo flickers and disappears, an elimination message shows, and the game pauses briefly.
    Eliminated caps don't come back when the Killer changes.
 7. The last surviving player wins. Scoring is virtual only, with no wagering. Rubber-band colours may later show
@@ -33,7 +34,7 @@ Based on Sqobhingo. **Don't change these quietly.** If something seems wrong, as
 
 ## Owner decisions recorded by Codex · 10 December 2026
 
-Only direct contact by the Killer on their own shot eliminates. A secondary knock-on survives. Only a runner scoring on their own shot earns the title and one immediate bonus. A passive cap knocked in or a returning Killer exits beside the hole without earning a bonus.
+**Changed by the owner 11 December 2026:** any cap that touches the Killer is eliminated, on anyone's shot: the Killer hits it, it bumps into the Killer, or it is knocked into the Killer. A cap that never touches the Killer survives (Killer hits A, A hits B: B survives). A cap that touches the Killer and drops in the same shot is still out. Only a runner scoring on their own shot earns the title and one immediate bonus. A passive cap knocked in or a returning Killer exits beside the hole without earning a bonus.
 
 ## Proposed for courses (2026-12-09): NOT confirmed, ask the creator
 The game is moving from one yard to golf-style courses (`docs/COURSE_DESIGN.md`). The confirmed rules above still hold.
