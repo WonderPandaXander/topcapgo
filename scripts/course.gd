@@ -347,7 +347,7 @@ func _build_floor_grid() -> void:
 			if build_visuals:
 				if not looks.has(look_kind):
 					looks[look_kind] = []
-				(looks[look_kind] as Array).append_array([quad[0], quad[2], quad[1], quad[0], quad[3], quad[2]])
+				(looks[look_kind] as Array).append_array([quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]])
 	_build_floor_slabs()
 	if not build_visuals:
 		return
