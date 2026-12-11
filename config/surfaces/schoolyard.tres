@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SurfaceType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/surface_type.gd" id="1_surface"]
+
+[resource]
+script = ExtResource("1_surface")
+display_name = "Schoolyard"
+extra_linear_damp = 0.0
+extra_angular_damp = 0.0
+color = Color(0.6, 0.62, 0.6, 1)
+grain = 0.14
+grain_frequency = 0.03
+grain_seed = 101
+cracks = 3

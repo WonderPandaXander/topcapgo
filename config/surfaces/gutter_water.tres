@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SurfaceType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/surface_type.gd" id="1_surface"]
+
+[resource]
+script = ExtResource("1_surface")
+display_name = "Gutter"
+extra_linear_damp = 3.0
+extra_angular_damp = 5.0
+color = Color(0.2, 0.36, 0.45, 1)
+grain = 0.25
+grain_frequency = 0.05
+grain_seed = 71
+cracks = 0

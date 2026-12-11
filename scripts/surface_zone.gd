@@ -9,14 +9,18 @@ extends Area3D
 @export var draw_patch: bool = true
 ## World units per texture repeat.
 @export var texture_tile: float = 4.0
+## Courses: zones overlap (a sand patch on a dirt road on the out-of-bounds verge). With `replace_lower` on, the
+## highest-priority zone under the cap is the only one that counts. Off (yards): zones add up, as in M2.
+@export var replace_lower: bool = false
 
 
 func build(visuals: bool) -> void:
 	collision_layer = 0
 	collision_mask = 2  # caps
 	monitorable = false
-	linear_damp_space_override = Area3D.SPACE_OVERRIDE_COMBINE
-	angular_damp_space_override = Area3D.SPACE_OVERRIDE_COMBINE
+	var mode := Area3D.SPACE_OVERRIDE_COMBINE_REPLACE if replace_lower else Area3D.SPACE_OVERRIDE_COMBINE
+	linear_damp_space_override = mode
+	angular_damp_space_override = mode
 	linear_damp = surface.extra_linear_damp
 	angular_damp = surface.extra_angular_damp
 	var col := CollisionShape3D.new()

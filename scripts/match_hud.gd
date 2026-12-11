@@ -24,6 +24,7 @@ var _roster_box := HBoxContainer.new()
 var _rules: RoundRules
 var _caps: Array[CapPhysics]
 var _hole: Hole
+var _course: Course
 var _area: Rect2
 var _overview := false
 var _tip := ""
@@ -77,7 +78,7 @@ func _layout() -> void:
 		_area = Rect2(Vector2(safe.position) * scale_factor, Vector2(safe.size) * scale_factor).grow(-16)
 	var centre := _area.get_center()
 	_status.position = _area.position
-	_status.size = Vector2(258, 64)
+	_status.size = Vector2(258, 64) if _course == null else Vector2(400, 72)
 	_roster_box.position = Vector2(centre.x - 197, _area.position.y + 5)
 	_map.position = Vector2(_area.end.x - 245, _area.position.y)
 	_reset.position = Vector2(_area.end.x - 132, _area.position.y)
@@ -130,10 +131,14 @@ func _restart() -> void:
 		_reset.text = "Confirm?"
 
 
-func bind(rules: RoundRules, caps: Array[CapPhysics], hole: Hole) -> void:
+func bind(rules: RoundRules, caps: Array[CapPhysics], hole: Hole, course: Course = null) -> void:
 	_rules = rules
 	_caps = caps
 	_hole = hole
+	_course = course
+	if course != null:
+		_status.add_theme_font_size_override("font_size", 20)
+	_layout()
 	_confirm_time = 0
 	_reset.text = "Restart"
 	announce("")
@@ -152,6 +157,11 @@ func update_turn() -> void:
 		_reset.text = "Rematch"
 		_confirm_time = 0
 	_status.text = "P%d   /   %s" % [active + 1, role]
+	if _course != null:
+		var cap := _caps[active]
+		var place := _course.place_at(cap.global_position)
+		_status.text = "P%d   /   %s\n%s%d to go  ·  par %d" % [active + 1, role,
+				(place + "  ·  ") if not place.is_empty() else "", roundi(_course.distance_to_hole(cap.global_position)), _course.par]
 	_status.add_theme_color_override("font_color", PLAYER_COLORS[active])
 	for i in _roster.size():
 		var label := _roster[i]
@@ -177,7 +187,8 @@ func show_charge(charging: bool, power: float, valid: bool) -> void:
 	if charging:
 		_hint.text = "Power   %d%%" % roundi(power * 100) if valid else "Pull down to shoot"
 	elif _overview:
-		_hint.text = "Back Gate Bend   /   Reach the hole, then tag your rivals"
+		var title := _course.course_name if _course != null else "Back Gate Bend"
+		_hint.text = "%s   /   Reach the hole, then tag your rivals" % title
 	else:
 		_hint.text = _tip
 

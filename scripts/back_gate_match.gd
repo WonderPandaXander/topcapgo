@@ -1,5 +1,7 @@
 extends Node3D
 ## Four players sharing a device. RoundRules owns scoring and turn order.
+## Plays on a Yard (Back Gate Bend) or a Course (a journey course: out-of-bounds penalty shots, hazards,
+## route-based camera, distance to the hole).
 enum Phase { AIM, MAP, MOVING, RESULT, HANDOFF, WON }
 
 @export var cap_types: Array[CapType]
@@ -23,9 +25,13 @@ var _eliminated: Array[int] = []
 var _quiet_time := 0.0
 var _shot_time := 0.0
 var _remaining := 0.0
+var _shot_starts: Array[Vector3] = []
+var _places: Array[String] = ["", "", "", ""]
+var course: Course
 
 
 func _ready() -> void:
+	course = yard as Course
 	for i in caps.size():
 		var cap := caps[i]
 		cap.contact_monitor = true
@@ -46,6 +52,12 @@ func _ready() -> void:
 
 func _resize_map() -> void:
 	var view := get_viewport().get_visible_rect().size
+	if course != null:
+		var c := course.to_global(Vector3(course.bounds.get_center().x, 0.0, course.bounds.get_center().y))
+		overview.position = Vector3(c.x, 60.0, c.z)
+		overview.far = 200.0
+		overview.size = maxf(course.bounds.size.y * 1.05, course.bounds.size.x * 1.02 * view.y / view.x)
+		return
 	overview.size = maxf(yard.size.y * 1.5, yard.size.x * 1.25 * view.y / view.x)
 
 
@@ -61,7 +73,10 @@ func new_round() -> void:
 		cap.visible = true
 		cap.reset_to(yard.starts[i].global_position)
 		_set_type(i, cap_types[0])
-	hud.bind(rules, caps, yard.hole)
+		if course != null:
+			course.forget(cap)
+	_places = ["", "", "", ""]
+	hud.bind(rules, caps, yard.hole, course)
 	_focus_player()
 	_begin_aim()
 
@@ -135,7 +150,9 @@ func _target(pos: Vector3) -> Vector3:
 				nearest = distance
 				target = caps[i].global_position
 		return target
-	# Start with a view down the next lane. The player can orbit freely.
+	# Start with a view down the next stretch of the route. The player can orbit freely.
+	if course != null:
+		return course.look_target(pos)
 	if pos.x < $Yard/Gap.position.x - 0.6:
 		return $Yard/Gap.global_position
 	if pos.x < $Yard/Bend.position.x - 0.5 and pos.z > 0.8:
@@ -153,6 +170,9 @@ func _shot_started() -> void:
 	_captured.clear()
 	_quiet_time = 0
 	_shot_time = 0
+	_shot_starts.clear()
+	for cap in caps:
+		_shot_starts.append(cap.global_position)
 	_lock()
 
 
@@ -199,6 +219,8 @@ func _track_motion(delta: float) -> void:
 		var cap := caps[i]
 		if yard.hole.is_captured(cap) and not _captured.has(i):
 			_captured.append(i)
+		if course != null:
+			course.track(cap)
 		if yard.has_fallen(cap):
 			continue
 		var velocity := cap.linear_velocity
@@ -215,7 +237,12 @@ func _track_motion(delta: float) -> void:
 func _resolve() -> void:
 	phase = Phase.RESULT
 	var shooter := rules.active
-	_eliminated = rules.finish_shot(_captured.has(shooter), _contacts)
+	# Out of bounds on your own shot costs a penalty shot (journey courses only).
+	var penalty := 0
+	var shooter_cap := caps[shooter]
+	if course != null and not _captured.has(shooter) and not _contacts.has(shooter) and yard.is_out(shooter_cap):
+		penalty = course.out_of_bounds_penalty
+	_eliminated = rules.finish_shot(_captured.has(shooter), _contacts, penalty)
 	var events: Array[String] = []
 	for i in _eliminated:
 		var victim := caps[i]
@@ -236,8 +263,15 @@ func _resolve() -> void:
 		if _captured.has(i) or yard.hole.below_capture_depth(cap) and yard.hole.overlaps_opening(cap):
 			_exit_hole(i)
 			events.append("P%d exits" % (i + 1))
+		elif course != null and _shot_starts.size() == caps.size() and course.hazard_at(cap.global_position) != null:
+			var hazard := course.hazard_at(cap.global_position)
+			cap.reset_to(_shot_starts[i] - Vector3(0.0, cap.rest_height(), 0.0))
+			events.append("P%d in %s, back" % [i + 1, hazard.hazard_name])
 		elif yard.place_back_if_out(cap):
-			events.append("P%d to edge" % (i + 1))
+			if i == shooter and penalty > 0:
+				events.append("P%d out  +%d shot" % [i + 1, penalty])
+			else:
+				events.append("P%d to edge" % (i + 1))
 	hud.update_turn()
 	hud.announce("  ·  ".join(events))
 	_remaining = result_seconds if events.is_empty() else event_seconds
@@ -275,4 +309,11 @@ func _handoff() -> void:
 	phase = Phase.HANDOFF
 	_remaining = handoff_seconds
 	var action := "bonus shot" if rules.bonus else "your turn"
-	hud.announce("Player %d   /   %s" % [rules.active + 1, action])
+	var text := "Player %d   /   %s" % [rules.active + 1, action]
+	if course != null:
+		var place := course.place_at(caps[rules.active].global_position)
+		if not place.is_empty() and place != _places[rules.active]:
+			_places[rules.active] = place
+			if rules.shots[rules.active] > 0:
+				text += "\n" + place
+	hud.announce(text)

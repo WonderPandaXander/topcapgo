@@ -7,17 +7,20 @@ var killer := -1
 var bonus := false
 var alive: Array[bool] = [true, true, true, true]
 var shots: Array[int] = [0, 0, 0, 0]
+## Penalty shots so far (included in shots): out of bounds on your own shot on a journey course.
+var penalties: Array[int] = [0, 0, 0, 0]
 
 
 func winner() -> int:
 	return alive.find(true) if alive.count(true) == 1 else -1
 
 
-func finish_shot(scored: bool, contacts: Array[int]) -> Array[int]:
+func finish_shot(scored: bool, contacts: Array[int], penalty: int = 0) -> Array[int]:
 	var eliminated: Array[int] = []
 	if winner() >= 0:
 		return eliminated
-	shots[active] += 1
+	shots[active] += 1 + penalty
+	penalties[active] += penalty
 	bonus = false
 	# contacts: caps that touched the Killer this shot, whoever was shooting.
 	if killer >= 0:

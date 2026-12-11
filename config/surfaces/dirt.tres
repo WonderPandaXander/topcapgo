@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SurfaceType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/surface_type.gd" id="1_surface"]
+
+[resource]
+script = ExtResource("1_surface")
+display_name = "Dirt road"
+extra_linear_damp = 1.0
+extra_angular_damp = 2.0
+color = Color(0.6, 0.45, 0.3, 1)
+grain = 0.5
+grain_frequency = 0.1
+grain_seed = 41
+cracks = 0

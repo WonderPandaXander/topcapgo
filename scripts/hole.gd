@@ -5,12 +5,16 @@ extends Node3D
 ## boxes whose inner faces form the round opening, plus the pit floor.
 
 @export var config: HoleConfig
+## Courses build their floor on a grid and need the gap round the hole to fit it. 0 = the default size.
+@export var cutout_half_override: float = 0.0
 
 var _space_material: PhysicsMaterial
 
 
 ## Half-width of the square the yard must leave open in its floor slab.
 func cutout_half() -> float:
+	if cutout_half_override > 0.0:
+		return cutout_half_override
 	return top_radius() + 0.08
 
 
