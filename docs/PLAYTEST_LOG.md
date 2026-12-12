@@ -830,4 +830,4 @@ start, places vary between courses) and said to build it.
   in one, seams don't catch, gentle in / graze out, 14 out-of-bounds placements next to where the cap left),
   course_match (penalty, drain return, fast drain crossing, bot 21), back_gate_match, input_smoke.
 - Windowed screenshots: `tests/results/course-tee.png`, `course-gutter.png`, `course-hole.png`, `course-map.png`.
-- Not yet tested on the iPhone.
+- Installed and launched on the iPhone 15 Pro on 12 December 2026; waiting on the creator's playtest notes.
