@@ -144,7 +144,9 @@ func _physics_process(delta: float) -> void:
 	var speed := linear_velocity.length()
 	_peak_speed = maxf(_peak_speed, speed)
 	var sliding := Vector2(linear_velocity.x, linear_velocity.z).length()
-	if sliding < settle_speed and absf(linear_velocity.y) < settle_fall_speed:
+	# A body the engine has put to sleep has stopped, even if it still reports the velocity it had (a cap that came
+	# to rest perched on a rock went to sleep showing 0.18 and never "settled").
+	if sleeping or (sliding < settle_speed and absf(linear_velocity.y) < settle_fall_speed):
 		_slow_time += delta
 	else:
 		_slow_time = 0.0

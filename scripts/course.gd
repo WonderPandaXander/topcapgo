@@ -393,6 +393,8 @@ func _build_floor_grid() -> void:
 			inside[Vector2i(i, j)] = piece != null and not piece.out_of_bounds
 			if hole != null and absf(c.x - hole.position.x) < half and absf(c.y - hole.position.z) < half:
 				continue
+			if raised and not inside[Vector2i(i, j)]:
+				continue  # raised courses: nothing at floor level off the course, it's a drop
 			var look_kind: SurfaceType = piece.surface if piece != null else verge
 			var quad := [Vector3(x0, 0, z0), Vector3(x0 + cell, 0, z0), Vector3(x0 + cell, 0, z0 + cell), Vector3(x0, 0, z0 + cell)]
 			if build_visuals:
@@ -511,17 +513,38 @@ func _build_block_sides() -> void:
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
 	mat.uv1_scale = Vector3.ONE / texture_tile
+	# Four walls per piece and no top: a top face just under the floor would show through the hole's pit.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := -0.01
+	var bottom := -drop_height
 	for piece in pieces:
 		if piece.out_of_bounds:
 			continue
-		var mi := MeshInstance3D.new()
-		mi.name = piece.name + "Block"
-		var box := BoxMesh.new()
-		box.size = Vector3(piece.size.x, drop_height, piece.size.y)
-		mi.mesh = box
-		mi.position = Vector3(piece.position.x, -drop_height * 0.5 - 0.01, piece.position.z)
-		mi.material_override = mat
-		add_child(mi)
+		var r := piece.rect()
+		var c := [Vector2(r.position.x, r.position.y), Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y), Vector2(r.position.x, r.end.y)]
+		for k in 4:
+			var p0: Vector2 = c[k]
+			var p1: Vector2 = c[(k + 1) % 4]
+			var mid := (p0 + p1) * 0.5 - r.get_center()
+			var out := Vector3(mid.x, 0.0, mid.y).normalized()
+			var quad := [Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y), Vector3(p1.x, bottom, p1.y), Vector3(p0.x, bottom, p0.y)]
+			for tri in [[0, 1, 2], [0, 2, 3]]:
+				var a: Vector3 = quad[tri[0]]
+				var b: Vector3 = quad[tri[1]]
+				var d: Vector3 = quad[tri[2]]
+				if (b - a).cross(d - a).dot(out) > 0.0:
+					var swap := b
+					b = d
+					d = swap
+				for v in [a, b, d]:
+					st.set_normal(out)
+					st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.name = "CourseSides"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	add_child(mi)
 
 
 func _build_edge_lines(inside: Dictionary, origin: Vector2, nx: int, nz: int) -> void:

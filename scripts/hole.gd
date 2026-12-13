@@ -321,7 +321,7 @@ func _build_shaped_visuals() -> void:
 		var top1 := d1 * (r1 + bevel) + Vector3(0, 0.004, 0)
 		var out0 := d0 * (r0 + bevel + config.rim_width) + Vector3(0, 0.004, 0)
 		var out1 := d1 * (r1 + bevel + config.rim_width) + Vector3(0, 0.004, 0)
-		for v in [in0, in1, top1, in0, top1, top0, top0, top1, out1, top0, out1, out0]:
+		for v in [in0, top1, in1, in0, top0, top1, top0, out1, top1, top0, out0, out1]:
 			rim.add_vertex(v)
 	var parts := [["PitWall", wall, dark], ["PitFloor", floor_st, null], ["Rim", rim, null]]
 	for part in parts:
@@ -359,11 +359,12 @@ func surround_mesh(half: float) -> ArrayMesh:
 		var t1 := d1 * (wall_distance(a1) + bevel)
 		var q0 := d0 * half / maxf(absf(d0.x), absf(d0.z))
 		var q1 := d1 * half / maxf(absf(d1.x), absf(d1.z))
-		for v in [t0, t1, q1, t0, q1, q0]:
+		# Clockwise seen from above, so the faces point up.
+		for v in [t0, q1, t1, t0, q0, q1]:
 			st.add_vertex(v)
 		for k in 4:
 			var ca := PI * 0.25 + PI * 0.5 * float(k)
 			if ca > a0 + 1e-6 and ca < a1 - 1e-6:
-				for v in [q0, q1, Vector3(cos(ca), 0.0, sin(ca)) * half * sqrt(2.0)]:
+				for v in [q0, Vector3(cos(ca), 0.0, sin(ca)) * half * sqrt(2.0), q1]:
 					st.add_vertex(v)
 	return st.commit()

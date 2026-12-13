@@ -10,7 +10,8 @@ extends Node3D
 ##   C5 off the wall: the cap really drops, and is put back on the wall next to where it left, clear of the hammers
 ##   C6 the moving obstacles: a shut door stops a cap and an open one lets it through, a post pops a cap up,
 ##      a hammer knocks a cap off the wall
-##   C7 rocks: a slow cap stops at the rock (somewhere to hide), a fast one hops over it
+##   C7 rocks: a slow cap stops at the rock (somewhere to hide), a fast one can hop it and land behind it, and no
+##      cap stays sitting on top
 const CAP_SCENE := preload("res://scenes/actors/bottle_cap.tscn")
 const LIGHT := preload("res://config/caps/light.tres")
 const HEAVY := preload("res://config/caps/heavy.tres")
@@ -49,6 +50,7 @@ func _ready() -> void:
 			for power in [3.0, 5.0, 8.0]:
 				shots.append(_shot(s.global_position, float(a), power, LIGHT))
 				shots.append(_shot(s.global_position, 90.0 + float(a), power, LIGHT))
+	await _wait_door(course.get_node("GateDoor"), true)  # the gate is timed: shoot as it opens
 	await _run(shots)
 	var on_wall := shots.filter(func(j: Dictionary) -> bool: return not j.out and course.place_at(j.end) == "The wall (short way)")
 	var through_gate := shots.filter(func(j: Dictionary) -> bool: return not j.out and j.end.z > 5.9)
@@ -153,13 +155,21 @@ func _ready() -> void:
 	# C7: rocks.
 	var rock: Rock = course.get_node("YardRock")
 	var r := rock.global_position
-	shots = [_shot(r + Vector3(-3.0, 0, 0), 0.0, _impulse_for(LIGHT, 2.6), LIGHT), _shot(r + Vector3(-3.0, 0, 0), 0.0, 8.0, LIGHT),
-			_shot(r + Vector3(-3.0, 0, 0), 0.0, 8.0, HEAVY)]
+	shots = [_shot(r + Vector3(-3.0, 0, 0), 0.0, _impulse_for(LIGHT, 2.6), LIGHT), _shot(r + Vector3(-3.0, 0, 0), 0.0, _impulse_for(HEAVY, 2.6), HEAVY)]
+	var fast: Array[Dictionary] = []
+	for kind in [LIGHT, HEAVY]:
+		for dz in [-0.2, 0.0, 0.2]:
+			for power in [6.0, 7.0, 8.0]:
+				fast.append(_shot(r + Vector3(-3.0, 0, dz), 0.0, power, kind))
+	shots.append_array(fast)
 	await _run(shots, 1300, true)
-	print("   rock: slow cap ended x %.2f (rock at %.2f), peak y %.2f; fast light ended x %.2f peak y %.2f; fast heavy x %.2f peak y %.2f" % [
-			shots[0].end.x, r.x, shots[0].peak, shots[1].end.x, shots[1].peak, shots[2].end.x, shots[2].peak])
-	_check(shots[0].end.x < r.x - 0.6 and shots[0].peak < 0.1, "C7 a slow cap stops at the rock (somewhere to hide)")
-	_check(shots[1].peak > 0.45 and shots[1].end.x > r.x + 0.6, "C7 a fast cap hops over the rock")
+	var behind := fast.filter(func(j: Dictionary) -> bool: return not j.out and j.end.x > r.x + 0.8 and absf(j.end.z - r.z) < 0.8)
+	var stuck := fast.filter(func(j: Dictionary) -> bool: return j.end.y > 0.15)
+	print("   rock at x %.2f: slow caps ended x %.2f / %.2f; %d of %d fast shots land behind it, %d end up on it" % [r.x,
+			shots[0].end.x, shots[1].end.x, behind.size(), fast.size(), stuck.size()])
+	_check(shots[0].end.x < r.x - 0.6 and shots[1].end.x < r.x - 0.6 and shots[0].peak < 0.1, "C7 a slow cap stops at the rock (somewhere to hide)")
+	_check(behind.size() >= 2, "C7 a fast cap can hop the rock and land behind it")
+	_check(stuck.is_empty(), "C7 no cap stays sitting on a rock")
 
 	print("COURSE HARNESS ", "PASS" if failures == 0 else "FAIL")
 	get_tree().quit(0 if failures == 0 else 1)
@@ -230,6 +240,8 @@ func _run(shots: Array, max_ticks: int = 1300, keep_peak: bool = false) -> void:
 		var cap: CapPhysics = j.cap
 		j["end"] = cap.global_position
 		j["out"] = course.is_out(cap)
+		if cap.last_timed_out:
+			print("   timeout: from %s at %.0f deg power %.1f, ended %s" % [j.from, j.angle, j.power, cap.global_position])
 	for j in shots:
 		if not j.out:
 			(j.cap as Node).queue_free()

@@ -1,7 +1,7 @@
 [gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/back_gate_match.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/courses/back_yard_to_school_gate.tscn" id="2_yard"]
+[ext_resource type="PackedScene" path="res://scenes/courses/back_yard.tscn" id="2_yard"]
 [ext_resource type="PackedScene" path="res://scenes/actors/bottle_cap.tscn" id="3_cap"]
 [ext_resource type="Script" path="res://scripts/camera_controller.gd" id="4_cam"]
 [ext_resource type="Script" path="res://scripts/flick_input.gd" id="5_flick"]
@@ -36,16 +36,16 @@ directional_shadow_max_distance = 45.0
 [node name="Yard" parent="." instance=ExtResource("2_yard")]
 
 [node name="Cap" parent="." instance=ExtResource("3_cap")]
-position = Vector3(-28, 0.04, 21.75)
+position = Vector3(-4.5, 0.04, -2.25)
 
 [node name="Cap2" parent="." instance=ExtResource("3_cap")]
-position = Vector3(-28, 0.04, 23.25)
+position = Vector3(-4.5, 0.04, -0.75)
 
 [node name="Cap3" parent="." instance=ExtResource("3_cap")]
-position = Vector3(-28, 0.04, 24.75)
+position = Vector3(-4.5, 0.04, 0.75)
 
 [node name="Cap4" parent="." instance=ExtResource("3_cap")]
-position = Vector3(-28, 0.04, 26.25)
+position = Vector3(-4.5, 0.04, 2.25)
 
 [node name="Camera" type="Camera3D" parent="."]
 current = true

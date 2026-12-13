@@ -39,6 +39,11 @@ enum Kind { SLIDE_DOOR, POP_POST, HAMMER }
 @export var floor_gap: float = 0.03
 ## Swing either side of straight down, in degrees.
 @export var swing_degrees: float = 62.0
+## The swing frame (scenery only, no collision): an A-frame each side of the swing, legs down to the ground below.
+@export var frame_half_width: float = 1.3
+@export var frame_foot: float = 1.6
+@export var frame_leg_drop: float = 4.0
+@export var frame_color: Color = Color(0.25, 0.3, 0.35)
 
 @export_group("Look")
 @export var color: Color = Color(0.95, 0.75, 0.2)
@@ -65,6 +70,7 @@ func _ready() -> void:
 			_add_post()
 		Kind.HAMMER:
 			_add_hammer()
+			_add_frame.call_deferred()
 	_apply(0.0)
 
 
@@ -228,6 +234,36 @@ func _add_hammer() -> void:
 	arm.position = Vector3(0.0, -arm_length * 0.5, 0.0)
 	arm.material_override = _mat(Color(0.45, 0.3, 0.18))
 	add_child(arm)
+
+
+func _add_frame() -> void:
+	# A sibling, so it stays put while the hammer swings. Legs clear the path: they cross over the edge of a
+	# thin wall well above a cap and meet at the axle.
+	var frame := Node3D.new()
+	frame.name = name + "Frame"
+	frame.transform = _home
+	get_parent().add_child(frame)
+	var mat := _mat(frame_color)
+	var top := pivot_height
+	for side in [-1.0, 1.0]:
+		var apex := Vector3(side * frame_half_width, top, 0.0)
+		for foot in [-1.0, 1.0]:
+			_bar(frame, Vector3(side * frame_half_width, -frame_leg_drop, foot * frame_foot), apex, 0.07, mat)
+	_bar(frame, Vector3(-frame_half_width - 0.1, top, 0.0), Vector3(frame_half_width + 0.1, top, 0.0), 0.08, mat)
+
+
+static func _bar(parent: Node3D, a: Vector3, b: Vector3, radius: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius
+	cyl.bottom_radius = radius
+	cyl.height = a.distance_to(b)
+	mi.mesh = cyl
+	var up := (b - a).normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	mi.transform = Transform3D(Basis(side, up, side.cross(up)), (a + b) * 0.5)
+	mi.material_override = mat
+	parent.add_child(mi)
 
 
 func _mat(c: Color) -> StandardMaterial3D:

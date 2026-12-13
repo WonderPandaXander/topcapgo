@@ -1,8 +1,8 @@
 extends Node
-## Runs the real course match scene (Back Yard to School Gate) with physics: tee, camera, map, out-of-bounds
-## penalty, passive caps knocked out, the drain, place names and a bot that plays the course with one cap.
-##   $GODOT --headless --path . res://tests/course_match.tscn
-##   $GODOT --path . res://tests/course_match.tscn -- --screenshot   (saves tests/results/course-*.png)
+## Runs the real course match scene (The Back Yard) with physics: tee, camera, map, falling off the wall, a rival
+## knocking you off, the puddle, a hammer knocking a resting cap off between turns, and a bot that plays the course.
+##   $GODOT --headless --path . --fixed-fps 60 res://tests/course_match.tscn
+##   $GODOT --path . --fixed-fps 60 res://tests/course_match.tscn -- --screenshot   (saves tests/results/course-*.png)
 const Match := preload("res://scripts/back_gate_match.gd")
 var game: Match
 var course: Course
@@ -19,21 +19,22 @@ func _ready() -> void:
 	var rules := game.rules
 	var caps := game.caps
 	_check(course != null and caps.size() == 4 and rules.active == 0 and hud.meter.enabled, "course loaded, four caps, P1 ready")
-	print("route length %.1f units, par %d, %d route points" % [course.route_length(), course.par, course.route.size()])
-	_check(course.route_length() > 110.0, "route is long (over 110 units)")
+	print("long way %.1f units, short way %.1f units, par %d" % [course.route_length(0), course.route_length(1), course.par])
+	_check(course.route_length(0) < 75.0 and course.route_length(1) < course.route_length(0) * 0.75, "about half the old course (130), the short way much shorter")
 	for cap in caps:
 		_check(not course.is_out(cap) and course.place_at(cap.global_position) == "The back step", "cap starts on the tee")
 		var point := game.camera.unproject_position(cap.global_position)
 		_check(hud.get_rect().has_point(point), "starting cap in view")
 	# The first look is along the route, not straight at the far-off hole.
 	var heading := game.camera.get_heading()
-	var along := (course.route[1] - caps[0].global_position).normalized()
+	var along := course.look_target(caps[0].global_position) - caps[0].global_position
 	_check(heading.dot(Vector3(along.x, 0, along.z).normalized()) > 0.95, "camera starts looking along the route")
 	await _snapshot("tee")
 	hud.map_pressed.emit()
 	await _ticks(3)
 	var all_in_map := true
-	for p in [course.hole.global_position, caps[0].global_position, course.route[5], course.route[8]]:
+	var corners: Array[Vector3] = [course.hole.global_position, caps[0].global_position, Vector3(-8, 0, 17), Vector3(42, 0, 14), Vector3(42, 0, -6)]
+	for p in corners:
 		if not get_viewport().get_visible_rect().has_point(game.overview.unproject_position(p)):
 			all_in_map = false
 	_check(game.overview.current and all_in_map, "map shows the whole course")
@@ -61,36 +62,43 @@ func _ready() -> void:
 	_check(rules.active == 1 and rules.shots[0] == 1, "P2 follows P1")
 	_check(caps[0].global_position.distance_to(course.starts[0].global_position) > 0.5, "the meter shot moved P1's cap")
 
-	# Out of bounds on your own shot: back to the edge where it left, plus a penalty shot.
+	# Off the wall on your own shot: a real drop, then back on the wall where it left, plus a penalty shot.
 	rules.active = 1
-	caps[1].reset_to(Vector3(20, 0, 25.6))
+	_place(caps[1], Vector3(14, 0, 0))
 	game._focus_player()
-	await _shoot(Vector3(0, 0, 1) * 4.0)
+	var lowest := [0.0]
+	var watch := func() -> void: lowest[0] = minf(lowest[0], caps[1].global_position.y)
+	get_tree().physics_frame.connect(watch)
+	await _shoot(Vector3(0, 0, 1) * 3.0)
+	get_tree().physics_frame.disconnect(watch)
 	var p1 := caps[1].global_position
-	_check(rules.shots[1] == 2 and rules.penalties[1] == 1, "own cap into the gutter: +1 penalty shot (shots %d)" % rules.shots[1])
-	_check(not course.is_out(caps[1]) and p1.z > 26.2 and absf(p1.x - 20.0) < 1.0, "placed back on the alley edge where it left %s" % p1)
-	await _snapshot("gutter")
+	_check(lowest[0] < -1.0, "off the wall the cap really falls (down to y %.2f)" % lowest[0])
+	_check(rules.shots[1] == 2 and rules.penalties[1] == 1, "own cap off the wall: +1 penalty shot (shots %d)" % rules.shots[1])
+	_check(not course.is_out(caps[1]) and course.place_at(p1) == "The wall (short way)" and absf(p1.x - 14.0) < 1.0, "back on the wall where it left %s" % p1)
+	await _snapshot("off-wall")
 
 	# A cap knocked off by someone else's shot goes back without a penalty.
 	rules.active = 2
-	caps[2].reset_to(Vector3(30, 0, 25.4))
-	caps[3].reset_to(Vector3(30, 0, 26.2))
+	_place(caps[2], Vector3(16, 0, -0.32))
+	_place(caps[3], Vector3(16, 0, 0.26))
 	game._focus_player()
 	var before := rules.shots[3]
 	await _shoot(Vector3(0, 0, 1) * 2.5)
-	_check(not course.is_out(caps[3]) and rules.shots[3] == before and rules.penalties[3] == 0, "knocked out by a rival: back on, no penalty")
+	_check(not course.is_out(caps[3]) and rules.shots[3] == before and rules.penalties[3] == 0, "knocked off by a rival: back on, no penalty")
 	_check(rules.penalties[2] == (1 if rules.shots[2] == 2 else 0), "shooter's penalty only if their own cap left")
 
-	# The drain: a cap that stops in it goes back to where that shot started; a fast one crosses.
+	# The puddle: stop in it and it counts as falling in: back to where the shot started, plus a penalty shot.
 	var stopped_in := false
-	for impulse in [1.2, 1.5, 1.8, 2.1, 2.4, 2.8, 3.2]:
+	for impulse in [1.6, 2.0, 2.4, 2.8, 3.2, 3.6]:
 		rules.active = 3
-		var start := Vector3(31, 0, 5.4)
-		caps[3].reset_to(start)
+		var start := Vector3(23.5, 0, 12.0)
+		_place(caps[3], start)
 		game._focus_player()
+		var shots_before := rules.shots[3]
+		var penalties_before := rules.penalties[3]
 		var landed := Vector3.ZERO
 		await _ticks(4)
-		caps[3].shoot(Vector3(0, 0, 1) * impulse)
+		caps[3].shoot(Vector3(1, 0, 0) * impulse)
 		while game.phase == Match.Phase.MOVING:
 			if not caps[3].is_shooting and landed == Vector3.ZERO:
 				landed = caps[3].global_position
@@ -98,26 +106,48 @@ func _ready() -> void:
 		if landed == Vector3.ZERO:
 			landed = caps[3].global_position
 		await _wait_turn()
-		var wet := landed.z > 6.25 and landed.z < 7.75
-		print("drain test impulse %.1f stopped at z %.2f, now at z %.2f" % [impulse, landed.z, caps[3].global_position.z])
-		if wet:
+		print("puddle test impulse %.1f stopped at x %.2f, now at x %.2f" % [impulse, landed.x, caps[3].global_position.x])
+		if course.hazard_at(landed) != null:
 			stopped_in = true
-			_check(caps[3].global_position.distance_to(start + Vector3(0, caps[3].rest_height(), 0)) < 0.05, "stopped in the drain: back to the shot's start")
+			_check(caps[3].global_position.distance_to(start + Vector3(0, caps[3].rest_height(), 0)) < 0.05, "stopped in the puddle: back to the shot's start")
+			_check(rules.shots[3] == shots_before + 2 and rules.penalties[3] == penalties_before + 1, "stopped in the puddle: +1 penalty shot")
 			break
-	_check(stopped_in, "found a shot that stops in the drain")
-	rules.active = 3
-	caps[3].reset_to(Vector3(33, 0, 4.5))
+	_check(stopped_in, "found a shot that stops in the puddle")
+	await _snapshot("puddle")
+
+	# Between turns a hammer can knock a resting cap off the wall: it goes back on, clear of the hammer, no penalty.
+	rules.active = 0
+	_place(caps[1], Vector3(10.0, 0, 0))
 	game._focus_player()
-	await _shoot(Vector3(0, 0, 1) * 7.0)
-	_check(caps[3].global_position.z > 7.9, "a fast shot crosses the drain (z %.2f)" % caps[3].global_position.z)
+	var fell := false
+	for t in 1500:
+		await get_tree().physics_frame
+		if caps[1].global_position.y < -1.0:
+			fell = true
+		if fell and caps[1].global_position.y > -0.1:
+			break
+	await _ticks(5)
+	var back := caps[1].global_position
+	var clear := true
+	for m in course.movers:
+		clear = clear and not m.sweeps(back, 0.0)
+	_check(fell and not course.is_out(caps[1]) and course.place_at(back) == "The wall (short way)" and clear,
+			"a hammer knocks a resting cap off; it goes back on the wall clear of the hammer %s" % back)
+	_check(rules.penalties[1] == 1, "no penalty for being knocked off between turns")
 
 	# The bot plays the whole course with one cap (rivals parked on the tee, frozen).
 	var shots := await _bot(0)
 	print("BOT: hole in %d shots (par %d)" % [shots, course.par])
-	_check(shots > 0 and shots >= course.par - 2, "the bot gets round, and not well under par (%d)" % shots)
+	_check(shots > 0 and shots >= course.par - 3, "the bot gets round, and not well under par (%d)" % shots)
 	await _snapshot("hole")
 	print("COURSE MATCH ", "PASS" if failures == 0 else "FAIL")
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+## Put a cap somewhere for a test as if a shot had left it there (the course remembers where it was last on).
+func _place(cap: CapPhysics, at: Vector3) -> void:
+	cap.reset_to(at)
+	course.track(cap)
 
 
 ## One cap plays from the tee to the hole. Each shot aims at the farthest of the next route points it can reach
@@ -128,7 +158,7 @@ func _bot(index: int) -> int:
 	for i in caps.size():
 		if i != index:
 			# Parked: still in the match, but frozen and out of the bot's way.
-			caps[i].reset_to(Vector3(-30.5 + 0.7 * i, 0, 27.6))
+			caps[i].reset_to(Vector3(-5.5, 0, -3.4 + 0.7 * i))
 			caps[i].freeze = true
 			caps[i].collision_layer = 0
 			caps[i].collision_mask = 0

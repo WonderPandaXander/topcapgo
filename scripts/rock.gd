@@ -9,6 +9,12 @@ extends StaticBody3D
 @export var size: Vector3 = Vector3(1.3, 0.45, 1.0)
 @export var color: Color = Color(0.5, 0.48, 0.45)
 @export var seed_value: int = 3
+## Friction of the rock's skin. Smooth, so a cap that lands on it slides off.
+@export var skin_friction: float = 0.0
+## A real cap that comes to rest on top of a rock tips off it. Ours can't tip (and can balance on the top), so a
+## slow cap on the upper part of the rock gets a small push outward instead.
+@export var perch_speed: float = 0.4
+@export var perch_push: float = 0.6
 
 @export_group("Hop")
 ## Slowest approach (units/s, straight at the rock) that still gets thrown up.
@@ -20,13 +26,19 @@ extends StaticBody3D
 @export var hop_band: float = 0.3
 
 const RINGS := 4
+## Height and width of each ring (share of the rock's), bottom to top. A single point tops the dome.
+const RING_HEIGHTS: Array[float] = [0.0, 0.34, 0.64, 0.87]
+const RING_WIDTHS: Array[float] = [1.0, 0.92, 0.74, 0.46]
 const SEGS := 12
 
 var _cooldown: Dictionary = {}  # body id -> seconds left
+var _perch: Area3D
 
 
 func build(phys: PhysicsMaterial, visuals: bool) -> void:
-	physics_material_override = phys
+	var skin := phys.duplicate() as PhysicsMaterial
+	skin.friction = skin_friction
+	physics_material_override = skin
 	collision_layer = 1
 	collision_mask = 0
 	var points := _shape_points()
@@ -51,6 +63,18 @@ func build(phys: PhysicsMaterial, visuals: bool) -> void:
 	zone.add_child(zcol)
 	zone.body_entered.connect(_on_body_entered)
 	add_child(zone)
+	_perch = Area3D.new()
+	_perch.name = "Perch"
+	_perch.collision_layer = 0
+	_perch.collision_mask = 2
+	_perch.monitorable = false
+	var pcol := CollisionShape3D.new()
+	var pbox := BoxShape3D.new()
+	pbox.size = Vector3(size.x * 0.75, size.y * 0.7, size.z * 0.75)
+	pcol.shape = pbox
+	pcol.position = Vector3(0.0, size.y * 0.65 + 0.1, 0.0)
+	_perch.add_child(pcol)
+	add_child(_perch)
 	if visuals:
 		var mi := MeshInstance3D.new()
 		mi.name = "Mesh"
@@ -70,6 +94,17 @@ func _physics_process(delta: float) -> void:
 		_cooldown[id] -= delta
 		if _cooldown[id] <= 0.0:
 			_cooldown.erase(id)
+	if _perch == null:
+		return
+	for body in _perch.get_overlapping_bodies():
+		var cap := body as CapPhysics
+		if cap == null or Vector2(cap.linear_velocity.x, cap.linear_velocity.z).length() > perch_speed:
+			continue
+		var out := cap.global_position - global_position
+		out.y = 0.0
+		if out.length() < 0.01:
+			out = global_basis.x
+		cap.apply_central_impulse(out.normalized() * perch_push * cap.mass)
 
 
 func _on_body_entered(body: Node) -> void:
@@ -93,14 +128,13 @@ func _shape_points() -> PackedVector3Array:
 	rng.seed = seed_value
 	var pts := PackedVector3Array()
 	for k in RINGS:
-		var f := float(k) / RINGS
-		var y := size.y * f
-		var r := sqrt(maxf(1.0 - f * f, 0.0))
+		var y := size.y * RING_HEIGHTS[k]
+		var r := RING_WIDTHS[k]
 		for i in SEGS:
 			var a := TAU * i / SEGS + rng.randf_range(-0.12, 0.12)
 			var wobble := rng.randf_range(0.88, 1.06)
 			pts.append(Vector3(cos(a) * size.x * 0.5 * r * wobble, y, sin(a) * size.z * 0.5 * r * wobble))
-	pts.append(Vector3(rng.randf_range(-0.1, 0.1) * size.x, size.y, rng.randf_range(-0.1, 0.1) * size.z))
+	pts.append(Vector3(0.0, size.y, 0.0))
 	return pts
 
 
