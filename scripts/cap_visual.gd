@@ -1,7 +1,7 @@
 class_name CapVisual
 extends MeshInstance3D
 ## Crown cap mesh built in code, lying **open side up** like a little cup: painted crimped skirt on the
-## outside, a liner on the inside floor, and a coin sitting in it (the coin is what players will customise).
+## outside, a liner on the inside floor, and a glossy slice of cut fruit sitting in it (kiwi, lemon...).
 ## Godot front faces are clockwise.
 
 @export var crimp_count: int = 21
@@ -10,8 +10,9 @@ extends MeshInstance3D
 @export var plate_inset: float = 0.86  ## fraction of radius where the flat plate (now the bottom) ends
 @export var wall_thickness: float = 0.06  ## fraction of radius
 @export var plate_thickness: float = 0.2  ## fraction of height; the inside floor sits this far above the bottom
-@export var coin_radius: float = 0.62  ## fraction of radius
-@export var coin_thickness: float = 0.12  ## fraction of height
+@export var coin_radius: float = 0.8  ## fraction of radius: the fruit slice
+@export var coin_thickness: float = 0.22  ## fraction of height at the slice's edge
+@export var slice_bulge: float = 0.12  ## fraction of height the juicy slice domes up in the middle
 
 var _paint_mat: StandardMaterial3D
 var _inner_mat: StandardMaterial3D
@@ -31,8 +32,12 @@ func build(radius: float, height: float) -> void:
 	_liner_mat.albedo_color = Color(0.82, 0.8, 0.74)
 	_liner_mat.roughness = 0.8
 	_coin_mat = StandardMaterial3D.new()
-	_coin_mat.metallic = 0.95
-	_coin_mat.roughness = 0.25
+	_coin_mat.albedo_texture = FruitTextures.texture(FruitTextures.Fruit.LEMON)
+	_coin_mat.roughness = 0.12
+	_coin_mat.metallic_specular = 0.9
+	_coin_mat.clearcoat_enabled = true
+	_coin_mat.clearcoat = 1.0
+	_coin_mat.clearcoat_roughness = 0.05
 
 	var bottom_y := -height * 0.5
 	var top_y := height * 0.5
@@ -95,18 +100,33 @@ func build(radius: float, height: float) -> void:
 		_tri(st, Vector3(0.0, floor_y, 0.0), _ring(a0, _crimp(radius, i) - w, floor_y), _ring(a1, _crimp(radius, i + 1) - w, floor_y))
 	st.commit(mesh)
 
-	# Surface 3, the coin: a short disc lying on the liner.
+	# Surface 3, the fruit slice: a juicy disc lying on the liner, domed a little, fruit texture on top.
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cr := radius * coin_radius
 	var c_bot := floor_y + 0.001
 	var c_top := floor_y + height * coin_thickness
-	var coin_segs := 32
+	var bulge := height * slice_bulge
+	var coin_segs := 40
+	var rings := 6
+	for k in rings:
+		var f0 := float(k) / rings
+		var f1 := float(k + 1) / rings
+		for i in coin_segs:
+			var a0 := _angle(i, coin_segs)
+			var a1 := _angle(i + 1, coin_segs)
+			var q := [_slice_point(a0, f1, cr, c_top, bulge), _slice_point(a1, f1, cr, c_top, bulge),
+					_slice_point(a1, f0, cr, c_top, bulge), _slice_point(a0, f0, cr, c_top, bulge)]
+			for v: Vector3 in [q[3], q[0], q[1], q[3], q[1], q[2]]:
+				st.set_uv(Vector2(v.x / cr * 0.5 + 0.5, v.z / cr * 0.5 + 0.5))
+				st.add_vertex(v)
 	for i in coin_segs:
 		var a0 := _angle(i, coin_segs)
 		var a1 := _angle(i + 1, coin_segs)
-		_tri(st, Vector3(0.0, c_top, 0.0), _ring(a0, cr, c_top), _ring(a1, cr, c_top))
-		_quad(st, _ring(a1, cr, c_top), _ring(a0, cr, c_top), _ring(a0, cr, c_bot), _ring(a1, cr, c_bot))
+		var rind_uv := Vector2(cos(a0), sin(a0)) * 0.49 + Vector2(0.5, 0.5)
+		for v: Vector3 in [_ring(a1, cr, c_top), _ring(a0, cr, c_top), _ring(a0, cr, c_bot), _ring(a1, cr, c_top), _ring(a0, cr, c_bot), _ring(a1, cr, c_bot)]:
+			st.set_uv(rind_uv)
+			st.add_vertex(v)
 	st.generate_normals()
 	st.commit(mesh)
 
@@ -118,11 +138,19 @@ func build(radius: float, height: float) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-func set_colors(paint: Color, coin: Color) -> void:
+func set_colors(paint: Color, _coin: Color = Color.WHITE) -> void:
 	if _paint_mat == null:
 		return
 	_paint_mat.albedo_color = paint
-	_coin_mat.albedo_color = coin
+
+
+func set_fruit(fruit: FruitTextures.Fruit) -> void:
+	if _coin_mat != null:
+		_coin_mat.albedo_texture = FruitTextures.texture(fruit)
+
+
+func _slice_point(a: float, f: float, cr: float, top: float, bulge: float) -> Vector3:
+	return _ring(a, cr * f, top + bulge * (1.0 - f * f))
 
 
 func _angle(i: int, segs: int) -> float:

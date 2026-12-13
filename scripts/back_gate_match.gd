@@ -3,6 +3,9 @@ extends Node3D
 ## Plays on a Yard (Back Gate Bend) or a Course (a journey course: out-of-bounds penalty shots, hazards,
 ## route-based camera, distance to the hole).
 enum Phase { AIM, MAP, MOVING, RESULT, HANDOFF, WON }
+## The cut fruit inside each player's cap.
+const PLAYER_FRUITS: Array[FruitTextures.Fruit] = [FruitTextures.Fruit.LEMON, FruitTextures.Fruit.KIWI,
+		FruitTextures.Fruit.WATERMELON, FruitTextures.Fruit.ORANGE]
 
 @export var cap_types: Array[CapType]
 @export var match_rules: MatchRules = preload("res://config/match_rules.tres")
@@ -88,7 +91,8 @@ func new_round() -> void:
 func _set_type(index: int, kind: CapType) -> void:
 	caps[index].cap_type = kind
 	var visual := caps[index].get_node("Visual") as CapVisual
-	visual.set_colors(MatchHud.PLAYER_COLORS[index], kind.insert_color)
+	visual.set_colors(MatchHud.PLAYER_COLORS[index])
+	visual.set_fruit(PLAYER_FRUITS[index])
 
 
 func _swap() -> void:
