@@ -831,3 +831,26 @@ start, places vary between courses) and said to build it.
   course_match (penalty, drain return, fast drain crossing, bot 21), back_gate_match, input_smoke.
 - Windowed screenshots: `tests/results/course-tee.png`, `course-gutter.png`, `course-hole.png`, `course-map.png`.
 - Installed and launched on the iPhone 15 Pro on 12 December 2026; waiting on the creator's playtest notes.
+
+## Back Yard to School Gate on iPhone · 13 December 2026 · creator's notes (relayed)
+
+- Too long: cut it in half, after the turn. Blocks that do nothing are boring; wants moving obstacles that suit
+  turns (gates, posts rising and sinking, swinging hammers), rocks to hide behind or ramp off, cracks and twigs that
+  slow you, water, two routes (a thin ledge with hammers, and a longer safer way), raised so going off is a fall, and
+  an odd-shaped hole that isn't walled in. Maroon cracked stoep, no houses, "alive".
+- Hates the blue halos. The aim indicator should stick out only about 2 cm past the cap. Fruit slices in the caps.
+- Rules: extra shot after the hole and after each kill; the Killer lasts 30 s, +20 s per kill, halo blinks near the
+  end, then they're no longer the Killer.
+
+## The Back Yard · 13 December 2026 · Claude
+
+Built from those notes: `scenes/courses/back_yard.tscn`, spec in `docs/M3_SPEC.md`.
+- Godot 4.7.2, headless, `--fixed-fps 60`, all pass with no errors or warnings: shot_harness, course_harness
+  (C1 0 of 1440 shots hole in one; C2 both ways open; C3 joins; C4 hole shape; C5 12 of 12 falls off the wall
+  really drop and go back on the wall clear of the hammers; C6 doors, posts, hammer; C7 4 of 18 fast shots land
+  behind the rock, none stays on top), course_match (bot 6 shots on the short way, par 7), back_gate_match,
+  input_smoke.
+- Found and fixed on the way: caps balancing on a rock's point (a cap can't tip), a triangle-mesh hole edge that
+  caught caps, a dark square round the hole and ground drawn off the edge (it hid the drop).
+- Windowed screenshots: `tests/results/course-tee.png`, `course-map.png`, `course-off-wall.png`,
+  `course-puddle.png`, `course-hole.png`; logo `art/topcapgo-logo.png`.

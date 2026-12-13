@@ -11,8 +11,8 @@ other caps. Last cap standing wins.
 - `docs/M3_SPEC.md` — the spec for the current milestone (`docs/M1_SPEC.md`, `docs/M2_SPEC.md` for the done ones).
 - `docs/GAME_RULES.md` — confirmed rules. Read it, but don't implement rules beyond the current milestone.
 
-**Current milestone: M3, the first journey course "Back Yard to School Gate"** (redesigned 2026-12-11 after the creator
-found Back Gate Bend "the same rectangle, overcrowded with obstacles"). Signed off by the creator 2026-12-11 and built;
+**Current milestone: M3, the first journey course "The Back Yard"** (rebuilt 2026-12-13 after the creator found Back
+Yard to School Gate too long, with boring blocks: now half the length, raised, two routes, moving obstacles). Built;
 waiting on their iPhone playtest. The four-player match from Back Gate Bend stays; keep the match test and both
 solo suites passing. Rules marked "Proposed" in `docs/GAME_RULES.md` need the creator's yes before they're built.
 
@@ -32,9 +32,11 @@ $GODOT --headless --path . --editor --quit
 # Run the repeatable shot harness (M1 + M2)
 $GODOT --headless --path . res://tests/shot_harness.tscn
 # Journey course checks (M3)
-$GODOT --headless --path . res://tests/course_harness.tscn
+$GODOT --headless --path . --fixed-fps 60 res://tests/course_harness.tscn
 $GODOT --headless --path . --fixed-fps 60 res://tests/course_match.tscn
 $GODOT --headless --path . --fixed-fps 60 res://tests/back_gate_match.tscn
+# Logo (needs a window): saves art/topcapgo-logo.png
+$GODOT --path . res://tests/logo_snapshot.tscn
 ```
 Fix every parse error and warning before you report a task as done.
 

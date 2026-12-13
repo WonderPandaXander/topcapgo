@@ -1,8 +1,28 @@
 # TOPCAPGO — course design (golf-style journeys)
 
-> **Status: redesign, waiting for the creator's sign-off (2026-12-11).** Replaces the 2026-12-09 plan and the
-> Back Gate Bend yard as the direction for courses. Nothing in this redesign is built yet.
-> Where this doc says "proposed", it is a default for the creator to confirm or change, not a confirmed rule.
+> **Status: the first course is now "The Back Yard" (built 13 December 2026, waiting on the creator's playtest).**
+> The section on Back Yard to School Gate is kept below as history. Where this doc says "proposed", it is a default
+> for the creator to confirm or change, not a confirmed rule.
+
+## What the creator said about Back Yard to School Gate (13 December 2026)
+- Too long: "cut it by half... after they turn, cut it there."
+- Blocks that do nothing are boring; every obstacle needs a reason. Wanted moving obstacles suited to turn-based play
+  (gates that open and close, posts that rise and sink, swinging hammers), rocks you can hide behind or use as a ramp,
+  cracks and twigs that slow you, water.
+- Two routes from the start: a short dangerous one (a thin ledge, no barriers, one or two hammers) and a longer, safer
+  one that still has obstacles.
+- Raised up, so out of bounds is a fall. The hole was too guarded: give it an odd shape instead.
+- Maroon cracked yard stoep outdoors (wood indoors later). No houses. It must feel alive.
+
+## The Back Yard (built 13 December 2026)
+Spec and numbers: `docs/M3_SPEC.md`. Map: `tests/results/course-map.png`.
+- **Short way, the wall:** a 1.2-wide wall top straight to the green, nothing to stop you falling, two hammers on
+  swing frames sweeping across it. Time your shot or get knocked off.
+- **Long way, the yard:** through a sliding gate, across the yard between pop-up posts and rocks, through a second
+  sliding door on the side path, past the puddle, round the corner to the green.
+- **The green under the tree:** a trapezium hole with nothing round it, a rock and fallen twigs.
+- Rules of thumb kept from below: the ground is the course, you can see the flag, mistakes cost shots. Changed: a
+  course is short (about 40 to 65 units), raised, has two routes, and its obstacles move or do something.
 
 ## Why it changed again
 The creator played Back Gate Bend (Codex build, 24 × 16 yard, four players) on 2026-12-11:
@@ -33,7 +53,7 @@ What went wrong, in design terms:
 6. **You always know how far you've come.** Distance to the hole on the HUD, a name banner when you enter each place
    (`THE ALLEY`), and the overview map.
 
-## The first real course: "Back Yard to School Gate" (built 11 December 2026, flat: see M3_SPEC "As built")
+## History: "Back Yard to School Gate" (built 11 December 2026, replaced 13 December 2026)
 A childhood walk: from the back step of a house, through the yard, down the alley, across the dirt road, up the
 ramp into the school grounds, to the hole under the big tree by the gate. Map: `docs/course_maps/back_yard_to_school_gate.svg`.
 

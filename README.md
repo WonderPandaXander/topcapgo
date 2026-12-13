@@ -1,18 +1,19 @@
 # TOPCAPGO
 
-**Current game: "Back Yard to School Gate", the first journey course (M3, December 2026).**
-Four-player landscape pass-and-play on a 130-unit course through five places: the back step (tee), the yard and its
-gate, the polished-tile alley with a gutter and a bend wall, the dirt road with a drain and a plank-bridge crossing,
-and the schoolyard through a narrow gate, where the hole sits inside a low ring wall (narrow gap towards the gate,
-wide gap at the back). Par 15. Open `project.godot` and press F5; the main scene is `scenes/course_match.tscn`.
+**Current game: "The Back Yard", the first journey course (M3, December 2026).**
+Four-player landscape pass-and-play on a short course raised up on blocks, so going off the edge is a fall. From the
+back step (tee) you choose: the short way along the thin wall, where two hammers swing across, or the long way through
+a sliding gate, across the yard between pop-up posts and rocks, through a second sliding door and past the puddle to
+the green. The hole under the tree is a trapezium with nothing round it. Par 7. Open `project.godot` and press F5;
+the main scene is `scenes/course_match.tscn`. Logo: `art/topcapgo-logo.png`.
 
-- Drag to aim (the first view looks along the route), pinch to zoom, pull the left meter down to shoot.
-  Map shows the whole course. Cap swaps light/heavy.
+- Drag to aim (a short pointer shows the direction), pinch to zoom, pull the left meter down to shoot.
+  Map shows the whole course. Cap swaps light/heavy. Each cap has a fruit slice in it.
 - Off the course on your own shot: back to the edge where you left, **plus one penalty shot**. Knocked off by
-  someone else: back on, no penalty. Stop in the drain: back to where that shot started.
-- The status panel shows where you are, how far is left along the route and par. Reach the hole on your turn for
-  the Killer title and one bonus shot. Any cap that touches the Killer, on anyone's shot, is out. Last cap wins.
-- The course is flat: the tilt-locked cap can't climb slopes (`tests/slope_probe.tscn`, see the playtest log).
+  someone else or a hammer: back on, no penalty. Stop in the puddle: back to where that shot started, plus one.
+- Reach the hole for the Killer title and an extra shot. The Killer has 30 seconds (their own turns), +20 s and an
+  extra shot for each kill; the red halo blinks near the end, then they go back to the tee as a runner. Any cap
+  that touches the Killer is out. Last cap wins.
 
 Back Gate Bend (`scenes/back_gate_match.tscn`, Codex, 10 December) and the Concrete Alley solo scene still work and
 keep their tests.
@@ -61,10 +62,12 @@ $GODOT --headless --path . res://tests/shot_harness.tscn
 # Quicker sweep while tuning (every 10 degrees instead of 2.5)
 $GODOT --headless --path . res://tests/shot_harness.tscn -- --sweep-step=10
 
-# Journey course: physics sweeps (no shortcuts, seams, hole, out of bounds), about 15 s
-$GODOT --headless --path . res://tests/course_harness.tscn
-# Journey course match: tee, camera, map, penalty, drain, and a bot that plays the whole course
+# Journey course: physics sweeps (both routes, no hole in one, joins, hole shape, falls, moving obstacles, rocks)
+$GODOT --headless --path . --fixed-fps 60 res://tests/course_harness.tscn
+# Journey course match: tee, camera, map, falls and penalties, the puddle, hammers, and a bot round the course
 $GODOT --headless --path . --fixed-fps 60 res://tests/course_match.tscn
+# Logo (needs a window): saves art/topcapgo-logo.png
+$GODOT --path . res://tests/logo_snapshot.tscn
 # Slope probe (why the course is flat)
 $GODOT --headless --path . res://tests/slope_probe.tscn
 
