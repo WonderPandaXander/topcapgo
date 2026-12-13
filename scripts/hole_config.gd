@@ -18,6 +18,9 @@ extends Resource
 @export var lip_bevel_width: float = 0.04
 ## Collision sides used to build the round opening (inner faces of a ring of boxes).
 @export var segments: int = 32
+## Odd-shaped hole: the opening's corners in the hole's local XZ plane (a convex polygon round the centre, any
+## winding). Empty = a round hole of `radius`. The cap only drops where its whole footprint fits inside.
+@export var shape: PackedVector2Array = PackedVector2Array()
 ## Pit walls and bevel soak up bounce (absorbent material), so caps don't spring back out of the hole.
 @export var wall_bounce: float = 0.3
 ## Width of the painted band round the top of the opening, outside the bevel (visual only).

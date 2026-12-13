@@ -18,3 +18,5 @@ extends Resource
 @export var grain_seed: int = 7
 ## Hairline cracks drawn into the texture.
 @export var cracks: int = 5
+## Shine: lower is glossier (polished stoep paint).
+@export_range(0.0, 1.0) var roughness: float = 0.95

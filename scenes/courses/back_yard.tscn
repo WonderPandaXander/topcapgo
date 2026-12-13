@@ -1,0 +1,392 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scripts/course.gd" id="course"]
+[ext_resource type="Script" path="res://scripts/course_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/block.gd" id="block"]
+[ext_resource type="Script" path="res://scripts/start_zone.gd" id="start"]
+[ext_resource type="Script" path="res://scripts/hole.gd" id="hole"]
+[ext_resource type="Script" path="res://scripts/hazard.gd" id="hazard"]
+[ext_resource type="Script" path="res://scripts/surface_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/prop.gd" id="prop"]
+[ext_resource type="Script" path="res://scripts/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://scripts/rock.gd" id="rock"]
+[ext_resource type="Script" path="res://scripts/hole_config.gd" id="holecfgscript"]
+[ext_resource type="Resource" path="res://config/surfaces/stoep_red.tres" id="stoep"]
+[ext_resource type="Resource" path="res://config/surfaces/cracked_stoep.tres" id="cracked"]
+[ext_resource type="Resource" path="res://config/surfaces/wall_top.tres" id="walltop"]
+[ext_resource type="Resource" path="res://config/surfaces/smooth_concrete.tres" id="concrete"]
+[ext_resource type="Resource" path="res://config/surfaces/leaf_litter.tres" id="leaves"]
+[ext_resource type="Resource" path="res://config/surfaces/puddle.tres" id="puddle"]
+[ext_resource type="Resource" path="res://config/surfaces/grass.tres" id="grass"]
+
+[sub_resource type="Resource" id="holecfg"]
+script = ExtResource("holecfgscript")
+radius = 0.45
+pit_depth = 0.16
+lip_bevel = 0.04
+lip_bevel_width = 0.04
+segments = 48
+shape = PackedVector2Array(-0.68, -0.42, 0.68, -0.42, 0.34, 0.36, -0.34, 0.36)
+wall_bounce = 0.3
+rim_width = 0.05
+capture_depth = 0.06
+capture_speed = 0.5
+footprint_tolerance = 0.012
+pit_color = Color(0.07, 0.06, 0.05, 1)
+rim_color = Color(0.96, 0.86, 0.35, 1)
+
+[node name="BackYard" type="Node3D"]
+script = ExtResource("course")
+course_name = "The Back Yard"
+par = 7
+apron_width = 4.0
+out_margin = 0.2
+raised = true
+drop_height = 4.0
+ground_below = ExtResource("grass")
+surface = ExtResource("stoep")
+wall_color = Color(0.86, 0.8, 0.7, 1)
+backdrop_color = Color(0.3, 0.45, 0.2, 1)
+
+[node name="Tee" type="Node3D" parent="."]
+position = Vector3(-3.0, 0, 0.0)
+script = ExtResource("piece")
+size = Vector2(6, 8)
+surface = ExtResource("stoep")
+place_name = "The back step"
+
+[node name="Wall" type="Node3D" parent="."]
+position = Vector3(15.0, 0, 0.0)
+script = ExtResource("piece")
+size = Vector2(30, 1.2)
+surface = ExtResource("walltop")
+place_name = "The wall (short way)"
+
+[node name="Green" type="Node3D" parent="."]
+position = Vector3(36.0, 0, 0.0)
+script = ExtResource("piece")
+size = Vector2(12, 12)
+surface = ExtResource("stoep")
+place_name = "Under the tree"
+
+[node name="GateStep" type="Node3D" parent="."]
+position = Vector3(-3.0, 0, 5.5)
+script = ExtResource("piece")
+size = Vector2(6, 3)
+surface = ExtResource("stoep")
+place_name = "The yard gate (long way)"
+
+[node name="Yard" type="Node3D" parent="."]
+position = Vector3(3.0, 0, 12.0)
+script = ExtResource("piece")
+size = Vector2(22, 10)
+surface = ExtResource("stoep")
+place_name = "The yard"
+
+[node name="SidePath" type="Node3D" parent="."]
+position = Vector3(25.0, 0, 12.0)
+script = ExtResource("piece")
+size = Vector2(22, 4)
+surface = ExtResource("concrete")
+place_name = "The side path"
+
+[node name="Corner" type="Node3D" parent="."]
+position = Vector3(39.0, 0, 10.0)
+script = ExtResource("piece")
+size = Vector2(6, 8)
+surface = ExtResource("stoep")
+
+[node name="Hole" type="Node3D" parent="."]
+position = Vector3(37.5, 0, -1.5)
+script = ExtResource("hole")
+config = SubResource("holecfg")
+
+[node name="Start1" type="Marker3D" parent="."]
+position = Vector3(-4.5, 0, -2.25)
+script = ExtResource("start")
+number = 1
+
+[node name="Start2" type="Marker3D" parent="."]
+position = Vector3(-4.5, 0, -0.75)
+script = ExtResource("start")
+number = 2
+
+[node name="Start3" type="Marker3D" parent="."]
+position = Vector3(-4.5, 0, 0.75)
+script = ExtResource("start")
+number = 3
+
+[node name="Start4" type="Marker3D" parent="."]
+position = Vector3(-4.5, 0, 2.25)
+script = ExtResource("start")
+number = 4
+
+[node name="GateWallWest" type="StaticBody3D" parent="."]
+position = Vector3(-5.025, 0, 5.5)
+script = ExtResource("block")
+size = Vector3(1.95, 0.45, 0.25)
+color = Color(0.86, 0.8, 0.7, 1)
+
+[node name="GateWallEast" type="StaticBody3D" parent="."]
+position = Vector3(-0.975, 0, 5.5)
+script = ExtResource("block")
+size = Vector3(1.95, 0.45, 0.25)
+color = Color(0.86, 0.8, 0.7, 1)
+
+[node name="GateDoor" type="AnimatableBody3D" parent="."]
+position = Vector3(-3, 0, 5.78)
+script = ExtResource("mover")
+kind = 0
+period = 3.6
+door_size = Vector3(1.8, 0.4, 0.2)
+travel = 2.0
+hold_open = 0.32
+hold_shut = 0.28
+
+[node name="Post1" type="AnimatableBody3D" parent="."]
+position = Vector3(3.5, 0, 8.6)
+script = ExtResource("mover")
+kind = 1
+period = 3.0
+offset = 0.0
+hold_up = 0.35
+hold_down = 0.35
+
+[node name="Post2" type="AnimatableBody3D" parent="."]
+position = Vector3(3.5, 0, 11.2)
+script = ExtResource("mover")
+kind = 1
+period = 3.0
+offset = 0.33
+hold_up = 0.35
+hold_down = 0.35
+
+[node name="Post3" type="AnimatableBody3D" parent="."]
+position = Vector3(3.5, 0, 13.8)
+script = ExtResource("mover")
+kind = 1
+period = 3.0
+offset = 0.66
+hold_up = 0.35
+hold_down = 0.35
+
+[node name="Post4" type="AnimatableBody3D" parent="."]
+position = Vector3(3.5, 0, 16.2)
+script = ExtResource("mover")
+kind = 1
+period = 3.0
+offset = 0.15
+hold_up = 0.35
+hold_down = 0.35
+
+[node name="Post5" type="AnimatableBody3D" parent="."]
+position = Vector3(6.0, 0, 9.9)
+script = ExtResource("mover")
+kind = 1
+period = 3.0
+offset = 0.5
+hold_up = 0.35
+hold_down = 0.35
+
+[node name="Post6" type="AnimatableBody3D" parent="."]
+position = Vector3(6.0, 0, 12.5)
+script = ExtResource("mover")
+kind = 1
+period = 3.0
+offset = 0.83
+hold_up = 0.35
+hold_down = 0.35
+
+[node name="Post7" type="AnimatableBody3D" parent="."]
+position = Vector3(6.0, 0, 15.0)
+script = ExtResource("mover")
+kind = 1
+period = 3.0
+offset = 0.2
+hold_up = 0.35
+hold_down = 0.35
+
+[node name="YardRock" type="StaticBody3D" parent="."]
+position = Vector3(10.5, 0, 10.0)
+script = ExtResource("rock")
+size = Vector3(1.4, 0.45, 1.05)
+seed_value = 3
+
+[node name="YardRock2" type="StaticBody3D" parent="."]
+position = Vector3(-0.5, 0, 15.0)
+script = ExtResource("rock")
+size = Vector3(1.2, 0.4, 0.9)
+seed_value = 8
+
+[node name="YardCracks" type="Area3D" parent="."]
+position = Vector3(-4.5, 0, 12.0)
+script = ExtResource("zone")
+surface = ExtResource("cracked")
+size = Vector2(4.0, 3.0)
+
+[node name="YardCracks2" type="Area3D" parent="."]
+position = Vector3(11.0, 0, 15.5)
+script = ExtResource("zone")
+surface = ExtResource("cracked")
+size = Vector2(5.0, 2.0)
+
+[node name="YardBranch" type="StaticBody3D" parent="."]
+transform = Transform3D(0.882948, 0, -0.469472, 0, 1, 0, 0.469472, 0, 0.882948, -1.5, 0, 9.4)
+script = ExtResource("block")
+size = Vector3(3.2, 0.14, 0.14)
+color = Color(0.42, 0.3, 0.2, 1)
+branch_look = true
+
+[node name="YardLeaves" type="Area3D" parent="."]
+position = Vector3(-1.5, 0, 9.4)
+script = ExtResource("zone")
+surface = ExtResource("leaves")
+size = Vector2(3.6, 1.8)
+
+[node name="PathGateNorth" type="StaticBody3D" parent="."]
+position = Vector3(19.0, 0, 10.6)
+script = ExtResource("block")
+size = Vector3(0.25, 0.45, 1.2)
+color = Color(0.86, 0.8, 0.7, 1)
+
+[node name="PathGateSouth" type="StaticBody3D" parent="."]
+position = Vector3(19.0, 0, 13.4)
+script = ExtResource("block")
+size = Vector3(0.25, 0.45, 1.2)
+color = Color(0.86, 0.8, 0.7, 1)
+
+[node name="PathDoor" type="AnimatableBody3D" parent="."]
+transform = Transform3D(0.000000, 0, -1.000000, 0, 1, 0, 1.000000, 0, 0.000000, 19.28, 0, 12.0)
+script = ExtResource("mover")
+kind = 0
+period = 2.8
+offset = 0.5
+door_size = Vector3(1.7, 0.4, 0.2)
+travel = 1.9
+hold_open = 0.3
+hold_shut = 0.3
+
+[node name="Puddle" type="Node3D" parent="."]
+position = Vector3(27.5, 0, 12.4)
+script = ExtResource("hazard")
+size = Vector2(5, 3.2)
+surface = ExtResource("puddle")
+hazard_name = "the puddle"
+penalty = 1
+grate = false
+
+[node name="PathBranch" type="StaticBody3D" parent="."]
+transform = Transform3D(0.309017, 0, -0.951057, 0, 1, 0, 0.951057, 0, 0.309017, 32.6, 0, 12.8)
+script = ExtResource("block")
+size = Vector3(2.6, 0.14, 0.14)
+color = Color(0.42, 0.3, 0.2, 1)
+branch_look = true
+
+[node name="PathLeaves" type="Area3D" parent="."]
+position = Vector3(32.6, 0, 12.6)
+script = ExtResource("zone")
+surface = ExtResource("leaves")
+size = Vector2(1.6, 2.8)
+
+[node name="CornerCracks" type="Area3D" parent="."]
+position = Vector3(39.0, 0, 9.0)
+script = ExtResource("zone")
+surface = ExtResource("cracked")
+size = Vector2(4.0, 3.0)
+
+[node name="Hammer1" type="AnimatableBody3D" parent="."]
+position = Vector3(10.0, 0, 0.0)
+script = ExtResource("mover")
+kind = 2
+period = 2.6
+offset = 0.0
+pivot_height = 3.4
+swing_degrees = 62.0
+
+[node name="Hammer2" type="AnimatableBody3D" parent="."]
+position = Vector3(20.0, 0, 0.0)
+script = ExtResource("mover")
+kind = 2
+period = 3.1
+offset = 0.4
+pivot_height = 3.4
+swing_degrees = 62.0
+color = Color(0.3, 0.75, 0.9, 1)
+stripe_color = Color(0.98, 0.95, 0.85, 1)
+
+[node name="GreenRock" type="StaticBody3D" parent="."]
+position = Vector3(34.6, 0, 1.6)
+script = ExtResource("rock")
+size = Vector3(1.3, 0.45, 1.0)
+seed_value = 5
+
+[node name="GreenBranch" type="StaticBody3D" parent="."]
+transform = Transform3D(0.438371, 0, -0.898794, 0, 1, 0, 0.898794, 0, 0.438371, 39.9, 0, -2.6)
+script = ExtResource("block")
+size = Vector3(2.2, 0.14, 0.14)
+color = Color(0.42, 0.3, 0.2, 1)
+branch_look = true
+
+[node name="GreenLeaves" type="Area3D" parent="."]
+position = Vector3(39.6, 0, -3.4)
+script = ExtResource("zone")
+surface = ExtResource("leaves")
+size = Vector2(3.0, 3.0)
+
+[node name="Tree" type="Node3D" parent="."]
+position = Vector3(44.5, -4, -3.0)
+script = ExtResource("prop")
+kind = 1
+size = Vector3(6, 9, 6)
+color = Color(0.3, 0.52, 0.22, 1)
+
+[node name="YardTree" type="Node3D" parent="."]
+position = Vector3(-3.0, -4, 19.5)
+script = ExtResource("prop")
+kind = 1
+size = Vector3(5, 8.5, 5)
+color = Color(0.34, 0.5, 0.2, 1)
+
+[node name="House" type="Node3D" parent="."]
+position = Vector3(-12.0, -4, 0.0)
+script = ExtResource("prop")
+kind = 0
+size = Vector3(8, 6.5, 12)
+color = Color(0.85, 0.76, 0.6, 1)
+
+[node name="Route" type="Node3D" parent="."]
+
+[node name="W00" type="Marker3D" parent="Route"]
+position = Vector3(-3, 0, 0)
+
+[node name="W01" type="Marker3D" parent="Route"]
+position = Vector3(-3, 0, 5.5)
+
+[node name="W02" type="Marker3D" parent="Route"]
+position = Vector3(-3, 0, 9.5)
+
+[node name="W03" type="Marker3D" parent="Route"]
+position = Vector3(8, 0, 12)
+
+[node name="W04" type="Marker3D" parent="Route"]
+position = Vector3(16, 0, 12)
+
+[node name="W05" type="Marker3D" parent="Route"]
+position = Vector3(39, 0, 12)
+
+[node name="W06" type="Marker3D" parent="Route"]
+position = Vector3(39, 0, 6)
+
+[node name="RouteShort" type="Node3D" parent="."]
+
+[node name="S00" type="Marker3D" parent="RouteShort"]
+position = Vector3(-3, 0, 0)
+
+[node name="S01" type="Marker3D" parent="RouteShort"]
+position = Vector3(1, 0, 0)
+
+[node name="S02" type="Marker3D" parent="RouteShort"]
+position = Vector3(30, 0, 0)
+
+[node name="S03" type="Marker3D" parent="RouteShort"]
+position = Vector3(34, 0, -1)

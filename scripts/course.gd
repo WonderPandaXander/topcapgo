@@ -11,6 +11,9 @@ extends Yard
 ## (tests/course_harness.tscn, check C5), and two floor bodies side by side catch caps at the seam. The grid is
 ## only drawn. Slippery ground (a piece's `friction`) works by lowering the friction of caps on it each tick. The course is flat: the tilt-locked cap can't
 ## climb slopes reliably (see docs/PLAYTEST_LOG.md, slope probe).
+## A `raised` course stands on blocks above the ground: there is floor only under the in-bounds pieces (box shapes
+## in one body), so a cap that goes over the edge really drops. Also: Mover (doors, pop-up posts, hammers that move
+## all the time), Rock (hide behind it, or hop over it at speed), and more than one route ("Route", "RouteShort"...).
 
 @export var course_name: String = "Course"
 @export var par: int = 15
@@ -28,15 +31,28 @@ extends Yard
 ## How far placement after out of bounds searches from where the cap left.
 @export var placement_search_radius: float = 6.0
 
+@export_group("Raised")
+## Stand the course on blocks: off the edge is a drop to the ground below.
+@export var raised: bool = false
+@export var drop_height: float = 4.0
+@export var block_side_color: Color = Color(0.45, 0.2, 0.17)
+## Ground the course stands on (caps that fall land here and wait to be placed back).
+@export var ground_below: SurfaceType = preload("res://config/surfaces/dirt.tres")
+
 @export_group("Flag")
 @export var flag_height: float = 3.2
 @export var flag_color: Color = Color(1.0, 0.25, 0.18)
 
 var pieces: Array[CoursePiece] = []
 var hazards: Array[Hazard] = []
+var movers: Array[Mover] = []
+var rocks: Array[Rock] = []
+## The main route (the first one). `routes` holds every way to the hole, each ending at it.
 var route: Array[Vector3] = []
+var routes: Array = []  # Array of Array[Vector3]
+var _routes_left: Array = []  # Array of Array[float]
 var bounds: Rect2
-var _route_left: Array[float] = []
+var _route_left: Array = []
 var _places: Dictionary = {}  # CoursePiece -> place name
 var _last_in: Dictionary = {}  # cap instance id -> last world position inside the course
 static var _offsets: Array[Vector2] = []
@@ -67,6 +83,10 @@ func _build() -> void:
 			_places[child] = place
 		elif child is Hazard:
 			hazards.append(child)
+		elif child is Mover:
+			movers.append(child)
+		elif child is Rock:
+			rocks.append(child)
 	starts.sort_custom(func(a: StartZone, b: StartZone) -> bool: return a.number < b.number)
 	bounds = pieces[0].rect()
 	for p in pieces:
@@ -84,6 +104,8 @@ func _build() -> void:
 		look.albedo_color = wall_color
 	for b in blocks:
 		b.build(wall_material, look)
+	for rock in rocks:
+		rock.build(wall_material, build_visuals)
 	_build_zones()
 	for h in hazards:
 		h.build(build_visuals, patch_priority + 1)
@@ -92,6 +114,8 @@ func _build() -> void:
 		for s in starts:
 			s.build_visual()
 		_build_backdrop()
+		if raised:
+			_build_block_sides()
 		if hole != null:
 			_build_hole_surround()
 			_build_flag()
@@ -217,6 +241,10 @@ func nearest_legal_edge_point(world_point: Vector3, radius: float, height: float
 			if absf(hl.x) <= h.size.x * 0.5 + radius and absf(hl.z) <= h.size.y * 0.5 + radius:
 				wet = true
 				break
+		for m in movers:
+			if m.sweeps(world, radius + edge_padding):
+				wet = true
+				break
 		if wet:
 			continue
 		query.transform = Transform3D(Basis.IDENTITY, world + Vector3(0.0, height * 0.5 + 0.02, 0.0))
@@ -241,59 +269,82 @@ func _search_offsets() -> Array[Vector2]:
 	return _offsets
 
 
-## Distance left to the hole along the route from a world point.
+## Distance left to the hole along the nearest route from a world point.
 func distance_to_hole(world_point: Vector3) -> float:
-	var hit := _project_on_route(world_point)
-	return hit.y
+	return _project_on_route(world_point).y
 
 
-## A point on the route `ahead` units further on from where a world point is (for the camera's first look).
+## A point on the nearest route `ahead` units further on from where a world point is (for the camera's first look).
 func look_target(world_point: Vector3, ahead: float = 6.0) -> Vector3:
 	var hit := _project_on_route(world_point)
+	var path: Array = routes[int(hit.z)]
+	var left: Array = _routes_left[int(hit.z)]
 	var want := maxf(hit.y - ahead, 0.0)
-	for i in route.size() - 1:
-		if _route_left[i + 1] <= want:
-			var seg := route[i + 1] - route[i]
-			var t := clampf((_route_left[i] - want) / maxf(seg.length(), 0.001), 0.0, 1.0)
-			return route[i] + seg * t
-	return route.back()
+	for i in path.size() - 1:
+		if left[i + 1] <= want:
+			var seg: Vector3 = path[i + 1] - path[i]
+			var t := clampf((left[i] - want) / maxf(seg.length(), 0.001), 0.0, 1.0)
+			return path[i] + seg * t
+	return path.back()
 
 
-## Returns (distance from the route, distance left to the hole along the route) for the nearest route segment.
-func _project_on_route(world_point: Vector3) -> Vector2:
+## Returns (distance from the route, distance left to the hole along it, which route) for the nearest route segment.
+func _project_on_route(world_point: Vector3) -> Vector3:
 	var p := Vector2(world_point.x, world_point.z)
-	var best := Vector2(INF, 0.0)
-	for i in route.size() - 1:
-		var a := Vector2(route[i].x, route[i].z)
-		var b := Vector2(route[i + 1].x, route[i + 1].z)
-		var ab := b - a
-		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
-		var q := a + ab * t
-		var d := p.distance_to(q)
-		if d <= best.x + 0.01:
-			best = Vector2(d, q.distance_to(b) + _route_left[i + 1])
+	var best := Vector3(INF, 0.0, 0.0)
+	for k in routes.size():
+		var path: Array = routes[k]
+		var left: Array = _routes_left[k]
+		for i in path.size() - 1:
+			var a := Vector2(path[i].x, path[i].z)
+			var b := Vector2(path[i + 1].x, path[i + 1].z)
+			var ab := b - a
+			var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+			var q := a + ab * t
+			var d := p.distance_to(q)
+			if d <= best.x + 0.01:
+				best = Vector3(d, q.distance_to(b) + left[i + 1], k)
 	return best
 
 
 func _build_route() -> void:
-	route.clear()
-	var node := get_node_or_null("Route")
-	if node != null:
-		for m in node.get_children():
-			if m is Node3D:
-				route.append(to_global((m as Node3D).position))
-	if hole != null:
-		route.append(hole.global_position)
-	_route_left.resize(route.size())
-	var left := 0.0
-	for i in range(route.size() - 1, -1, -1):
-		if i < route.size() - 1:
-			left += Vector2(route[i].x, route[i].z).distance_to(Vector2(route[i + 1].x, route[i + 1].z))
-		_route_left[i] = left
+	routes.clear()
+	_routes_left.clear()
+	var names: Array[String] = []
+	for child in get_children():
+		if child.name.begins_with("Route"):
+			names.append(child.name)
+	names.sort()
+	names.erase("Route")
+	names.push_front("Route")
+	for n in names:
+		var path: Array[Vector3] = []
+		var node := get_node_or_null(n)
+		if node != null:
+			for m in node.get_children():
+				if m is Node3D:
+					path.append(to_global((m as Node3D).position))
+		if hole != null:
+			path.append(hole.global_position)
+		if path.size() < 2 and not routes.is_empty():
+			continue
+		var left_list: Array[float] = []
+		left_list.resize(path.size())
+		var left := 0.0
+		for i in range(path.size() - 1, -1, -1):
+			if i < path.size() - 1:
+				left += Vector2(path[i].x, path[i].z).distance_to(Vector2(path[i + 1].x, path[i + 1].z))
+			left_list[i] = left
+		routes.append(path)
+		_routes_left.append(left_list)
+	route = routes[0]
+	_route_left = _routes_left[0]
 
 
-func route_length() -> float:
-	return _route_left[0] if not _route_left.is_empty() else 0.0
+## Length of a route (0 = the main one).
+func route_length(which: int = 0) -> float:
+	var left: Array = _routes_left[which] if which < _routes_left.size() else []
+	return left[0] if not left.is_empty() else 0.0
 
 
 func _build_zones() -> void:
@@ -372,6 +423,9 @@ func _build_floor_grid() -> void:
 
 ## Thick box slabs with their tops at y = 0: one per side round the hole's square gap (or one slab with no hole).
 func _build_floor_slabs() -> void:
+	if raised:
+		_build_raised_floor()
+		return
 	var y := -floor_thickness * 0.5
 	var x0 := bounds.position.x
 	var x1 := bounds.end.x
@@ -386,6 +440,88 @@ func _build_floor_slabs() -> void:
 	_add_box("FloorEast", Vector3((c.x + a + x1) * 0.5, y, (z0 + z1) * 0.5), Vector3(x1 - c.x - a, floor_thickness, z1 - z0), floor_material)
 	_add_box("FloorNorth", Vector3(c.x, y, (z0 + c.z - a) * 0.5), Vector3(a * 2.0, floor_thickness, c.z - a - z0), floor_material)
 	_add_box("FloorSouth", Vector3(c.x, y, (c.z + a + z1) * 0.5), Vector3(a * 2.0, floor_thickness, z1 - c.z - a), floor_material)
+
+
+## Floor only where the course is: in-bounds cells (minus the hole's gap) merged into as few boxes as possible,
+## all in one body with their tops at y = 0. Plus the ground far below, which catches caps that fall.
+func _build_raised_floor() -> void:
+	var half := hole.cutout_half() if hole != null else 0.0
+	var origin := bounds.position
+	if hole != null:
+		var anchor := Vector2(hole.position.x - half, hole.position.z - half)
+		origin = anchor - Vector2(ceil((anchor.x - bounds.position.x) / cell), ceil((anchor.y - bounds.position.y) / cell)) * cell
+	var nx := int(ceil((bounds.end.x - origin.x) / cell))
+	var nz := int(ceil((bounds.end.y - origin.y) / cell))
+	var solid: Dictionary = {}
+	for i in nx:
+		for j in nz:
+			var c := origin + Vector2(i + 0.5, j + 0.5) * cell
+			if hole != null and absf(c.x - hole.position.x) < half and absf(c.y - hole.position.z) < half:
+				continue
+			if _in_bounds(c):
+				solid[Vector2i(i, j)] = true
+	var body := StaticBody3D.new()
+	body.name = "Floor"
+	body.physics_material_override = floor_material
+	body.collision_layer = 1
+	body.collision_mask = 0
+	add_child(body)
+	var used: Dictionary = {}
+	var count := 0
+	for j in nz:
+		for i in nx:
+			var key := Vector2i(i, j)
+			if not solid.has(key) or used.has(key):
+				continue
+			# Grow right, then down while the whole row fits.
+			var w := 1
+			while solid.has(Vector2i(i + w, j)) and not used.has(Vector2i(i + w, j)):
+				w += 1
+			var h := 1
+			var grow := true
+			while grow:
+				for k in w:
+					var next := Vector2i(i + k, j + h)
+					if not solid.has(next) or used.has(next):
+						grow = false
+						break
+				if grow:
+					h += 1
+			for a in w:
+				for b in h:
+					used[Vector2i(i + a, j + b)] = true
+			var col := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(w * cell, floor_thickness, h * cell)
+			col.shape = box
+			col.position = Vector3(origin.x + (i + w * 0.5) * cell, -floor_thickness * 0.5, origin.y + (j + h * 0.5) * cell)
+			body.add_child(col)
+			count += 1
+	var ground := _add_box("GroundBelow", Vector3(bounds.get_center().x, -drop_height - 0.5, bounds.get_center().y),
+			Vector3(bounds.size.x + 160.0, 1.0, bounds.size.y + 160.0), floor_material)
+	ground.collision_layer = 1
+
+
+## The blocks the course stands on: each piece's sides drawn down to the ground.
+func _build_block_sides() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = block_side_color
+	mat.roughness = 0.9
+	mat.albedo_texture = ProceduralTextures.grain(0.25, 0.05, 23, 6)
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3.ONE / texture_tile
+	for piece in pieces:
+		if piece.out_of_bounds:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = piece.name + "Block"
+		var box := BoxMesh.new()
+		box.size = Vector3(piece.size.x, drop_height, piece.size.y)
+		mi.mesh = box
+		mi.position = Vector3(piece.position.x, -drop_height * 0.5 - 0.01, piece.position.z)
+		mi.material_override = mat
+		add_child(mi)
 
 
 func _build_edge_lines(inside: Dictionary, origin: Vector2, nx: int, nz: int) -> void:
@@ -437,7 +573,7 @@ func _build_hole_surround() -> void:
 	var kind: SurfaceType = piece.surface if piece != null else surface
 	var mi := MeshInstance3D.new()
 	mi.name = "HoleSurround"
-	mi.mesh = Yard._plane_with_hole(Vector2(half, half), Vector2.ZERO, hole.top_radius(), 96)
+	mi.mesh = hole.surround_mesh(half)
 	var mat := ProceduralTextures.surface_material(kind, texture_tile)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = mat
@@ -479,8 +615,8 @@ func _build_backdrop() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = bounds.size + Vector2(160.0, 160.0)
 	mi.mesh = plane
-	mi.position = Vector3(bounds.get_center().x, -0.03, bounds.get_center().y)
-	var mat := ProceduralTextures.surface_material(verge, texture_tile)
+	mi.position = Vector3(bounds.get_center().x, -drop_height if raised else -0.03, bounds.get_center().y)
+	var mat := ProceduralTextures.surface_material(ground_below if raised else verge, texture_tile)
 	mat.albedo_color = backdrop_color
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

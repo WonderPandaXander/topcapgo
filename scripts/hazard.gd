@@ -8,6 +8,10 @@ extends Node3D
 @export var surface: SurfaceType = preload("res://config/surfaces/drain_water.tres")
 @export var hazard_name: String = "the drain"
 @export var grate_color: Color = Color(0.2, 0.22, 0.24)
+## Water you "fall into": stopping in it on your own shot also costs this many penalty shots (creator, 2026-12-13).
+@export var penalty: int = 0
+## Draw drain grate bars across it (off for a puddle).
+@export var grate: bool = true
 
 
 ## True if a world point (a cap's centre) is over the hazard.
@@ -26,7 +30,7 @@ func build(visuals: bool, priority: int) -> void:
 	zone.draw_patch = visuals
 	add_child(zone)
 	zone.build(visuals)
-	if not visuals:
+	if not visuals or not grate:
 		return
 	# Grate bars across the drain so it reads as a drain, not just a dark patch.
 	var mat := StandardMaterial3D.new()

@@ -46,7 +46,7 @@ static func surface_material(surface: SurfaceType, world_per_repeat: float) -> S
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = grain(surface.grain, surface.grain_frequency, surface.grain_seed, surface.cracks)
 	mat.albedo_color = surface.color
-	mat.roughness = 0.95
+	mat.roughness = surface.roughness
 	mat.texture_repeat = true
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true

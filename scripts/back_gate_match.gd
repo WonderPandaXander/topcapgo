@@ -201,6 +201,8 @@ func _contact(body: Node, index: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if phase in [Phase.AIM, Phase.MAP] and course != null:
+		_recover_knocked_caps()
 	if phase in [Phase.AIM, Phase.MAP, Phase.MOVING] and not _killer_out_of_time and rules.tick_killer(delta):
 		if phase == Phase.MOVING:
 			_killer_out_of_time = true
@@ -226,6 +228,19 @@ func _physics_process(delta: float) -> void:
 			hud.fade(clampf(1.0 - (handoff_seconds - _remaining) / 0.18, 0, 1))
 			if _remaining <= 0:
 				_begin_aim()
+
+
+## Between shots, moving obstacles can knock a resting cap off the course (a hammer). Once it has landed below,
+## put it back on the edge where it left, with no penalty.
+func _recover_knocked_caps() -> void:
+	for i in caps.size():
+		var cap := caps[i]
+		if not rules.alive[i] or not yard.has_fallen(cap) or cap.linear_velocity.length() > 0.3:
+			continue
+		course.place_back_if_out(cap)
+		if i == rules.active:
+			flick.select_player(cap)
+			hud.announce("P%d was knocked off, back on" % (i + 1))
 
 
 func _track_motion(delta: float) -> void:
@@ -258,8 +273,11 @@ func _resolve() -> void:
 	# Out of bounds on your own shot costs a penalty shot (journey courses only).
 	var penalty := 0
 	var shooter_cap := caps[shooter]
-	if course != null and not _captured.has(shooter) and not _contacts.has(shooter) and yard.is_out(shooter_cap):
-		penalty = course.out_of_bounds_penalty
+	if course != null and not _captured.has(shooter) and not _contacts.has(shooter):
+		if yard.is_out(shooter_cap):
+			penalty = course.out_of_bounds_penalty
+		elif course.hazard_at(shooter_cap.global_position) != null:
+			penalty = course.hazard_at(shooter_cap.global_position).penalty
 	_eliminated = rules.finish_shot(_captured.has(shooter), _contacts, penalty)
 	var events: Array[String] = []
 	for i in _eliminated:
@@ -292,7 +310,10 @@ func _resolve() -> void:
 		elif course != null and _shot_starts.size() == caps.size() and course.hazard_at(cap.global_position) != null:
 			var hazard := course.hazard_at(cap.global_position)
 			cap.reset_to(_shot_starts[i] - Vector3(0.0, cap.rest_height(), 0.0))
-			events.append("P%d in %s, back" % [i + 1, hazard.hazard_name])
+			if i == shooter and penalty > 0:
+				events.append("P%d fell in %s  +%d shot" % [i + 1, hazard.hazard_name, penalty])
+			else:
+				events.append("P%d in %s, back" % [i + 1, hazard.hazard_name])
 		elif yard.place_back_if_out(cap):
 			if i == shooter and penalty > 0:
 				events.append("P%d out  +%d shot" % [i + 1, penalty])
