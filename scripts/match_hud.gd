@@ -9,7 +9,6 @@ const INK := Color("10282f")
 const PAPER := Color("fff6df")
 const GOLD := Color("ffcd58")
 const RED := Color("ff5446")
-const BLUE := Color("51b9ff")
 const PLAYER_COLORS := [Color("ffd04d"), Color("62e6cf"), Color("ffa489"), Color("c8adff")]
 
 var meter := PowerMeter.new()
@@ -30,6 +29,8 @@ var _overview := false
 var _tip := ""
 var _confirm_time := 0.0
 var _fade := ColorRect.new()
+var _clock := 0.0
+var _shown_seconds := -1
 
 
 func _ready() -> void:
@@ -147,11 +148,12 @@ func bind(rules: RoundRules, caps: Array[CapPhysics], hole: Hole, course: Course
 
 func update_turn() -> void:
 	var active := _rules.active
+	_shown_seconds = ceili(_rules.killer_time) if _rules.killer >= 0 else -1
 	var role := "Reach the hole" if _rules.killer < 0 else "Runner"
 	if _rules.bonus:
-		role = "Bonus shot"
+		role = "Bonus shot" if _rules.bonus_for_title else "Extra shot"
 	elif active == _rules.killer:
-		role = "Killer"
+		role = "Killer  %ds" % ceili(_rules.killer_time)
 	if _rules.winner() >= 0:
 		role = "Winner"
 		_reset.text = "Rematch"
@@ -168,13 +170,15 @@ func update_turn() -> void:
 		var count := str(_rules.shots[i]) if _rules.alive[i] else "Out"
 		var prefix := "K" if i == _rules.killer else "P"
 		label.text = "%s%d · %s" % [prefix, i + 1, count]
+		if i == _rules.killer:
+			label.text += " · %ds" % ceili(_rules.killer_time)
 		var color: Color = PLAYER_COLORS[i] if _rules.alive[i] else Color("a1aaab")
 		label.add_theme_stylebox_override("normal", _panel(color if active == i else INK))
 		label.add_theme_color_override("font_color", INK if active == i else color)
 	_swap.text = "Cap · " + _caps[active].cap_type.display_name
 	_tip = "Drag to aim   /   Pull down on the left bar to shoot"
 	if _rules.killer == active:
-		_tip = "Tag a rival with a direct hit"
+		_tip = "Touch a rival before your time runs out (+%ds a kill)" % roundi(_rules.settings.kill_bonus_seconds)
 	elif _rules.killer >= 0:
 		_tip = "Reach the hole to take the title from P%d" % (_rules.killer + 1)
 	show_charge(false, 0, false)
@@ -216,6 +220,9 @@ func fade(alpha: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta
+	if _rules != null and _rules.killer >= 0 and ceili(_rules.killer_time) != _shown_seconds:
+		update_turn()
 	if _confirm_time > 0:
 		_confirm_time -= delta
 		if _confirm_time <= 0:
@@ -236,11 +243,10 @@ func _draw() -> void:
 		var p := camera.unproject_position(cap.global_position)
 		var radius := p.distance_to(camera.unproject_position(cap.global_position + camera.global_basis.x * cap.radius))
 		var color: Color = PLAYER_COLORS[i]
-		var ring := RED if i == _rules.killer else BLUE
-		draw_arc(p, radius + 4, 0, TAU, 48, INK, 5, true)
-		draw_arc(p, radius + 4, 0, TAU, 48, ring, 3, true)
-		if i == _rules.active:
-			draw_arc(p, radius + 10, 0, TAU, 48, PAPER, 2, true)
+		# Only the Killer wears a halo (red). It blinks when their time is nearly up.
+		if i == _rules.killer and not _rules.killer_blink_off(_clock):
+			draw_arc(p, radius + 4, 0, TAU, 48, INK, 5, true)
+			draw_arc(p, radius + 4, 0, TAU, 48, RED, 3, true)
 		var badge := p + Vector2(0, radius + 24)
 		if badge.y > _area.end.y - 70:
 			badge.y = p.y - radius - 24

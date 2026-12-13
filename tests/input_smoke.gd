@@ -36,7 +36,7 @@ func _run() -> void:
 	var to_center := (cam.aim_look_target - start).slide(Vector3.UP).normalized()
 	_expect(cam.projection == Camera3D.PROJECTION_PERSPECTIVE, "camera is a perspective (3D) view")
 	_expect(cam.get_heading().dot(to_center) > 0.999, "camera starts behind the cap, facing the yard centre")
-	_expect(_flick._dots.multimesh.visible_instance_count > 0, "aim line is shown from the cap")
+	_expect(_flick._arrow.visible and _flick._dots.multimesh.visible_instance_count == 0, "short aim pointer shown, no long guide line")
 	if shots:
 		await _screenshot("m1_start_view.png")
 

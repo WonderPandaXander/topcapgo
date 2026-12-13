@@ -1,7 +1,7 @@
 class_name FlickInput
 extends Node3D
 ## Pool-style aiming and shooting. The cap aims like a cue ball: it always points where the camera looks
-## (the camera's heading), shown as a dotted line to the first wall. Power comes from the side power meter:
+## (the camera's heading), shown by a short pointer just past the cap (the long guide is a future perk). Power comes from the side power meter:
 ## drag it down, let go to shoot. Camera control (orbit, tilt, zoom) lives in CameraController.
 
 signal aim_changed(active: bool, power: float, valid: bool)
@@ -110,34 +110,15 @@ static func predict_slide_distance(cap_type: CapType, impulse: float, floor_fric
 
 
 func _draw_aim() -> void:
-	var cap_pos := _cap.global_position
-	var y := cap_pos.y + _cap.height * 0.5 + 0.03
-	var origin := Vector3(cap_pos.x, y, cap_pos.z)
 	var color := arrow_color_low.lerp(arrow_color_high, aim_power) if aim_valid else Color(0.7, 0.7, 0.7, 0.6)
-	_arrow_mat.albedo_color = color
-
-	# Arrow: starts at the cap edge and grows with power, pointing where the shot goes.
-	var dir := aim_direction
-	var side := dir.cross(Vector3.UP).normalized() * tuning.arrow_width * 0.5
-	var start := origin + dir * (_cap.radius + 0.08)
-	var length := lerpf(tuning.arrow_min_length, tuning.arrow_max_length, aim_power)
-	var head_len := tuning.arrow_width * 2.2
-	var shaft_end := start + dir * maxf(length - head_len, 0.01)
-	var tip := start + dir * length
-	_arrow_mesh.clear_surfaces()
-	_arrow_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in [start - side, start + side, shaft_end + side, start - side, shaft_end + side, shaft_end - side,
-			shaft_end - side * 2.4, shaft_end + side * 2.4, tip]:
-		_arrow_mesh.surface_add_vertex(v)
-	_arrow_mesh.surface_end()
-	_arrow.visible = true
-
-	if not aim_valid:
+	_draw_pointer(aim_direction, color)
+	if not tuning.show_guide or not aim_valid:
 		_dots.multimesh.visible_instance_count = 0
 		_guide_label.visible = false
 		return
-
-	# Dotted guide: predicted straight slide, cut at the first collision along the cap’s footprint.
+	# Dotted guide (perk only): predicted straight slide, cut at the first collision along the cap's footprint.
+	var dir := aim_direction
+	var origin := _pointer_origin()
 	var impulse := tuning.impulse_from_power(clampf(inverse_lerp(tuning.meter_dead_zone, 1.0, aim_power), 0.0, 1.0))
 	var reach := _reach_to_wall(dir, predict_slide_distance(_cap.cap_type, impulse) * tuning.preview_scale)
 	var count := mini(int(reach / tuning.preview_dot_spacing), tuning.preview_max_dots)
@@ -150,17 +131,38 @@ func _draw_aim() -> void:
 	_guide_label.global_position = origin + dir * (_cap.radius + reach) + Vector3(0.0, 0.25, 0.0)
 
 
-## Faint dotted shot line from the cap to the first wall (or aim_line_max_length), no power arrow.
+## Before charging: just the short pointer (and the dotted line only with the guide perk).
 func _draw_aim_line(dir: Vector3) -> void:
-	_arrow.visible = false
 	_guide_label.visible = false
-	var cap_pos := _cap.global_position
-	var origin := Vector3(cap_pos.x, cap_pos.y + _cap.height * 0.5 + 0.03, cap_pos.z)
+	_draw_pointer(dir, Color(1.0, 1.0, 1.0, 0.9))
+	if not tuning.show_guide:
+		_dots.multimesh.visible_instance_count = 0
+		return
+	var origin := _pointer_origin()
 	var reach := _reach_to_wall(dir, tuning.aim_line_max_length)
 	var count := mini(int(reach / tuning.preview_dot_spacing), tuning.preview_max_dots)
 	for i in count:
 		_dots.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, origin + dir * (_cap.radius + tuning.preview_dot_spacing * float(i + 1))))
 	_dots.multimesh.visible_instance_count = count
+
+
+func _pointer_origin() -> Vector3:
+	var cap_pos := _cap.global_position
+	return Vector3(cap_pos.x, cap_pos.y + _cap.height * 0.5 + 0.03, cap_pos.z)
+
+
+## A small arrowhead just past the cap's edge, pointing where the shot goes.
+func _draw_pointer(dir: Vector3, color: Color) -> void:
+	_arrow_mat.albedo_color = color
+	var side := dir.cross(Vector3.UP).normalized() * tuning.pointer_length * 0.45
+	var start := _pointer_origin() + dir * (_cap.radius + tuning.pointer_gap)
+	var tip := start + dir * tuning.pointer_length
+	_arrow_mesh.clear_surfaces()
+	_arrow_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in [start - side, start + side, tip]:
+		_arrow_mesh.surface_add_vertex(v)
+	_arrow_mesh.surface_end()
+	_arrow.visible = true
 
 
 func _reach_to_wall(dir: Vector3, max_reach: float) -> float:

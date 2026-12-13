@@ -103,14 +103,20 @@ func _ready() -> void:
 			saw_late_motion = not hud.meter.enabled
 	await _wait_turn()
 	_check(saw_late_motion, "handoff waits for passive motion")
-	_check(not rules.alive[1] and rules.alive[2] and rules.active == 2 and caps[2].position.x > -6.9, "direct tag only, knock-on survives")
+	_check(not rules.alive[1] and rules.alive[2] and caps[2].position.x > -6.9, "direct tag only, knock-on survives")
+	_check(rules.active == 0 and rules.bonus and not rules.bonus_for_title, "Killer gets an extra shot after a kill")
+	_check(is_equal_approx(rules.killer_time, 50.0) or rules.killer_time > 45.0, "a kill adds 20 seconds to the Killer's clock (%.1f)" % rules.killer_time)
 	_check(not caps[1].visible and caps[1].collision_layer == 0, "eliminated cap removed")
+	await _shoot(Vector3.FORWARD * 1.0)
+	_check(rules.active == 2 and not rules.bonus, "after the extra shot play moves on")
 	await _shoot(Vector3.FORWARD * 1.0)
 	await _shoot(Vector3.FORWARD * 1.0)
 	caps[0].reset_to(Vector3(-9, 0, 4))
 	caps[2].reset_to(Vector3(-8, 0, 4))
 	caps[3].reset_to(Vector3(-9, 0, 6))
 	await _shoot(Vector3.RIGHT * 4)
+	_check(rules.active == 0 and rules.bonus and rules.alive.count(true) == 2, "second kill, another extra shot")
+	await _shoot(Vector3.FORWARD * 0.8)
 	_check(rules.active == 3 and rules.alive.count(true) == 2, "skip eliminated players")
 	await _shoot(Vector3.RIGHT * 1.0)
 	caps[0].reset_to(Vector3(-9, 0, 4))
@@ -139,6 +145,26 @@ func _ready() -> void:
 	await _shoot(Vector3.RIGHT * 4)
 	_check(rules.alive[2] and not rules.alive[3] and rules.killer == 1, "cap knocked into the Killer is out, shooter who never touched survives")
 	_check(rules.winner() < 0 and rules.alive.count(true) == 2, "match goes on with two caps")
+
+	# The Killer's clock: only runs on their own turn; at zero they're a runner again, back on the tee.
+	game.new_round()
+	rules = game.rules
+	rules.active = 2
+	rules.killer = 2
+	_check(is_equal_approx(rules.killer_time, 30.0), "new Killer gets 30 seconds")
+	rules.active = 3
+	game._focus_player()
+	await _ticks(60)
+	_check(is_equal_approx(rules.killer_time, 30.0), "Killer's clock waits on other players' turns")
+	rules.active = 2
+	rules.killer_time = 0.4
+	caps[2].reset_to(game.yard.hole.global_position + Vector3.LEFT * game.launch_distance)
+	game._focus_player()
+	_check(rules.killer_blink_off(0.0) != rules.killer_blink_off(0.125), "Killer halo blinks when time is nearly up")
+	await _ticks(100)
+	await _wait_turn()
+	_check(rules.killer == -1 and rules.active == 3, "time up: no Killer, play moves on")
+	_check(caps[2].global_position.distance_to(game.yard.starts[2].global_position) < 0.6, "expired Killer goes back to the tee")
 
 	await _route(0, [Vector2(-1.55, 0.31), Vector2(4.95, -4.65), Vector2(7.05, -4.65), Vector2(8, -4)])
 	await _route(3, [Vector2(-0.8, 5.95), Vector2(6.95, 5.8), Vector2(10.1, -1.25), Vector2(7, -1.1), Vector2(7, -3.45), Vector2(8, -4)])

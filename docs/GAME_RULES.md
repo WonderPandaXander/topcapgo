@@ -50,6 +50,19 @@ The creator signed off the journey-course redesign (`docs/COURSE_DESIGN.md`) and
 - **Places vary between courses.** The creator wants to swap places "sometimes": different courses use different
   places (yard, alley, dirt road, market, football pitch, river bank...). The first course is "Back Yard to School Gate".
 
+## Killer clock, extra shots and course changes: from the creator 13 December 2026
+- **Extra shots:** getting into the hole gives one extra shot (rule 4). **Each kill on the Killer's own shot gives the
+  Killer one more extra shot.**
+- **The Killer is only the Killer for 30 seconds.** Each kill adds 20 seconds. When the time is nearly up the red
+  halo blinks, and at zero the cap is a normal runner again. Tunable in `config/match_rules.tres`.
+  - *Built as (awaiting the creator's answer):* the clock only runs during the Killer's own turns (aiming and
+    shooting), and when it runs out the cap goes back to the tee. A kill in the same shot still adds time.
+- **Halos:** only the Killer has a halo (red). Runners have none.
+- **Aim:** only a short pointer, about 2 cm past the cap. A long laser guide may come later as a perk (e.g. from a gift box).
+- **Courses are raised up:** going out of bounds is a drop off the edge. The out-of-bounds rule stays as it is.
+- **Water:** a cap that stops in water counts as falling out (own shot: +1 penalty shot) and goes back to where that
+  shot started. *(Reading of the creator's words; check in the playtest.)*
+
 ## Still proposed: ask the creator
 - **The Killer on a long course:** the Killer starts at the launch spot by the hole and hunts back up the course;
   runners keep racing for the hole to take the Killer role. Measure match length in playtests before any rule change.

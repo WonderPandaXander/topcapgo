@@ -5,6 +5,7 @@ extends Node3D
 enum Phase { AIM, MAP, MOVING, RESULT, HANDOFF, WON }
 
 @export var cap_types: Array[CapType]
+@export var match_rules: MatchRules = preload("res://config/match_rules.tres")
 @export var result_seconds := 0.52
 @export var event_seconds := 1.35
 @export var handoff_seconds := 0.65
@@ -17,7 +18,7 @@ enum Phase { AIM, MAP, MOVING, RESULT, HANDOFF, WON }
 @onready var flick: FlickInput = $FlickInput
 @onready var hud: MatchHud = $Interface/Hud
 
-var rules := RoundRules.new()
+var rules := RoundRules.new(preload("res://config/match_rules.tres"))
 var phase := Phase.AIM
 var _contacts: Array[int] = []
 var _captured: Array[int] = []
@@ -28,6 +29,8 @@ var _remaining := 0.0
 var _shot_starts: Array[Vector3] = []
 var _places: Array[String] = ["", "", "", ""]
 var course: Course
+## The Killer's clock hit zero during their shot; it's settled when the shot ends (a kill can still add time).
+var _killer_out_of_time := false
 
 
 func _ready() -> void:
@@ -63,7 +66,8 @@ func _resize_map() -> void:
 
 func new_round() -> void:
 	flick.cancel()
-	rules = RoundRules.new()
+	rules = RoundRules.new(match_rules)
+	_killer_out_of_time = false
 	_eliminated.clear()
 	for i in caps.size():
 		var cap := caps[i]
@@ -178,7 +182,7 @@ func _shot_started() -> void:
 
 ## Any touch between the Killer and another cap, on any player's shot, kills the other cap.
 func _contact(body: Node, index: int) -> void:
-	if phase != Phase.MOVING or rules.killer < 0 or not body is CapPhysics:
+	if phase != Phase.MOVING or rules.killer < 0 or _killer_out_of_time or not body is CapPhysics:
 		return
 	var other := caps.find(body)
 	if other < 0:
@@ -193,6 +197,16 @@ func _contact(body: Node, index: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if phase in [Phase.AIM, Phase.MAP, Phase.MOVING] and not _killer_out_of_time and rules.tick_killer(delta):
+		if phase == Phase.MOVING:
+			_killer_out_of_time = true
+		else:
+			_lock()
+			camera.make_current()
+			_expire_killer([])
+			hud.update_turn()
+			phase = Phase.RESULT
+			_remaining = event_seconds
 	match phase:
 		Phase.MOVING:
 			_track_motion(delta)
@@ -250,12 +264,20 @@ func _resolve() -> void:
 		victim.collision_layer = 0
 		victim.collision_mask = 0
 		events.append("P%d out" % (i + 1))
+	if not _eliminated.is_empty() and rules.killer >= 0:
+		events.append("Killer +%ds" % roundi(match_rules.kill_bonus_seconds * _eliminated.size()))
 	# Reserve the first clear launch position for the scoring player.
-	if rules.bonus:
+	var titled := rules.bonus and rules.bonus_for_title
+	if titled:
 		events.append("P%d becomes Killer" % (shooter + 1))
 		_exit_hole(shooter)
+	elif rules.bonus:
+		events.append("extra shot")
+	if _killer_out_of_time or rules.killer >= 0 and rules.killer_time <= 0.0:
+		_expire_killer(events)
+	_killer_out_of_time = false
 	for i in caps.size():
-		if not rules.alive[i] or (rules.bonus and i == shooter):
+		if not rules.alive[i] or (titled and i == shooter):
 			continue
 		var cap := caps[i]
 		cap.linear_velocity = Vector3.ZERO
@@ -275,6 +297,43 @@ func _resolve() -> void:
 	hud.update_turn()
 	hud.announce("  ·  ".join(events))
 	_remaining = result_seconds if events.is_empty() else event_seconds
+
+
+## The Killer's time is up: they become a runner again (back on the tee if the rules say so).
+func _expire_killer(events: Array[String]) -> void:
+	if rules.killer < 0 or rules.killer_time > 0.0:
+		return
+	var old := rules.expire_killer()
+	events.append("P%d's Killer time is up" % (old + 1))
+	if match_rules.expired_killer_to_tee:
+		_send_to_tee(old)
+	hud.announce("  ·  ".join(events))
+
+
+func _send_to_tee(index: int) -> void:
+	var cap := caps[index]
+	cap.linear_velocity = Vector3.ZERO
+	cap.angular_velocity = Vector3.ZERO
+	var order: Array[int] = [index]
+	for i in yard.starts.size():
+		if i != index:
+			order.append(i)
+	for s in order:
+		var spot := yard.starts[s].global_position
+		var free := true
+		for i in caps.size():
+			if i == index or not rules.alive[i]:
+				continue
+			var d := caps[i].global_position - spot
+			if Vector2(d.x, d.z).length() < caps[i].radius + cap.radius + yard.edge_padding:
+				free = false
+				break
+		if free:
+			cap.reset_to(spot)
+			if course != null:
+				course.forget(cap)
+			return
+	cap.reset_to(yard.starts[index].global_position)
 
 
 func _exit_hole(index: int) -> void:

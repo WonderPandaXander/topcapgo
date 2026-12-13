@@ -14,9 +14,12 @@ extends Resource
 @export var ease_exponent: float = 1.6
 
 @export_group("Aim visuals")
-@export var arrow_min_length: float = 0.4
-@export var arrow_max_length: float = 1.6
-@export var arrow_width: float = 0.12
+## Length of the little aim pointer past the cap's edge (1 unit is about 10 cm, so 0.2 is about 2 cm).
+@export var pointer_length: float = 0.2
+## Gap between the cap's edge and the pointer.
+@export var pointer_gap: float = 0.03
+## Long dotted guide to the first wall. Off by default; meant to come back later as a perk (the laser).
+@export var show_guide: bool = false
 @export var preview_dot_spacing: float = 0.3
 @export var preview_max_dots: int = 64
 ## Multiplier on the predicted slide distance used for the dotted guide while charging.
