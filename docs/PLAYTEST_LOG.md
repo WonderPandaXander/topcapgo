@@ -854,3 +854,5 @@ Built from those notes: `scenes/courses/back_yard.tscn`, spec in `docs/M3_SPEC.m
   caught caps, a dark square round the hole and ground drawn off the edge (it hid the drop).
 - Windowed screenshots: `tests/results/course-tee.png`, `course-map.png`, `course-off-wall.png`,
   `course-puddle.png`, `course-hole.png`; logo `art/topcapgo-logo.png`.
+- Installed and launched The Back Yard on the iPhone 15 Pro on 14 December 2026 (build from commit c1e245d);
+  waiting on the creator's playtest notes.
