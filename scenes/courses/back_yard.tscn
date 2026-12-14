@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/course.gd" id="course"]
 [ext_resource type="Script" path="res://scripts/course_piece.gd" id="piece"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/prop.gd" id="prop"]
 [ext_resource type="Script" path="res://scripts/mover.gd" id="mover"]
 [ext_resource type="Script" path="res://scripts/rock.gd" id="rock"]
+[ext_resource type="Script" path="res://scripts/checkpoint.gd" id="checkpoint"]
 [ext_resource type="Script" path="res://scripts/hole_config.gd" id="holecfgscript"]
 [ext_resource type="Resource" path="res://config/surfaces/stoep_red.tres" id="stoep"]
 [ext_resource type="Resource" path="res://config/surfaces/cracked_stoep.tres" id="cracked"]
@@ -318,6 +319,41 @@ position = Vector3(34.6, 0, 1.6)
 script = ExtResource("rock")
 size = Vector3(1.3, 0.45, 1.0)
 seed_value = 5
+
+[node name="CheckWall" type="Marker3D" parent="."]
+position = Vector3(15.0, 0, 0.0)
+script = ExtResource("checkpoint")
+size = Vector2(1.2, 1.6)
+
+[node name="CheckYardGate" type="Marker3D" parent="."]
+position = Vector3(-3.0, 0, 8.2)
+script = ExtResource("checkpoint")
+size = Vector2(6.0, 2.4)
+
+[node name="CheckYardExit" type="Marker3D" parent="."]
+position = Vector3(12.5, 0, 12.0)
+script = ExtResource("checkpoint")
+size = Vector2(2.0, 10.0)
+
+[node name="CheckSidePath" type="Marker3D" parent="."]
+position = Vector3(21.0, 0, 12.0)
+script = ExtResource("checkpoint")
+size = Vector2(2.0, 4.0)
+
+[node name="CheckCorner" type="Marker3D" parent="."]
+position = Vector3(39.0, 0, 11.0)
+script = ExtResource("checkpoint")
+size = Vector2(6.0, 6.0)
+
+[node name="CheckGreen" type="Marker3D" parent="."]
+position = Vector3(32.0, 0, 1.5)
+script = ExtResource("checkpoint")
+size = Vector2(4.0, 9.0)
+
+[node name="CheckGreenNorth" type="Marker3D" parent="."]
+position = Vector3(39.0, 0, 4.0)
+script = ExtResource("checkpoint")
+size = Vector2(6.0, 4.0)
 
 [node name="Tree" type="Node3D" parent="."]
 position = Vector3(44.5, -4, -3.0)

@@ -11,6 +11,7 @@ res = [
  ('script','res://scripts/prop.gd','prop'),
  ('script','res://scripts/mover.gd','mover'),
  ('script','res://scripts/rock.gd','rock'),
+ ('script','res://scripts/checkpoint.gd','checkpoint'),
  ('script','res://scripts/hole_config.gd','holecfgscript'),
  ('res','res://config/surfaces/stoep_red.tres','stoep'),
  ('res','res://config/surfaces/cracked_stoep.tres','cracked'),
@@ -123,6 +124,11 @@ for k,(x,period,off) in enumerate([(5.5, 2.6, 0.0), (11.5, 3.1, 0.4), (17.5, 2.8
 node('Puddle', 'hazard', (40.3, 0, -1.2), {'size': 'Vector2(2.4, 4.4)', 'surface': 'ExtResource("puddle")',
      'hazard_name': '"the puddle"', 'penalty': 1, 'grate': 'false'})
 node('GreenRock', 'rock', (34.6, 0, 1.6), {'size': 'Vector3(1.3, 0.45, 1.0)', 'seed_value': 5}, ntype='StaticBody3D')
+# Checkpoints: fall off on your own shot and you go back to the last one you passed, plus a shot.
+for name,(x,z),(w,d) in [('CheckWall', (15.0, 0.0), (1.2, 1.6)), ('CheckYardGate', (-3.0, 8.2), (6.0, 2.4)),
+        ('CheckYardExit', (12.5, 12.0), (2.0, 10.0)), ('CheckSidePath', (21.0, 12.0), (2.0, 4.0)),
+        ('CheckCorner', (39.0, 11.0), (6.0, 6.0)), ('CheckGreen', (32.0, 1.5), (4.0, 9.0)), ('CheckGreenNorth', (39.0, 4.0), (6.0, 4.0))]:
+    node(name, 'checkpoint', (x, 0, z), {'size': f'Vector2({w}, {d})'}, ntype='Marker3D')
 # Scenery (no collision): the tree on the ground below, the house behind the tee.
 node('Tree', 'prop', (44.5, -4, -3.0), {'kind': 1, 'size': 'Vector3(6, 9, 6)', 'color': 'Color(0.3, 0.52, 0.22, 1)'})
 node('YardTree', 'prop', (-3.0, -4, 19.5), {'kind': 1, 'size': 'Vector3(5, 8.5, 5)', 'color': 'Color(0.34, 0.5, 0.2, 1)'})

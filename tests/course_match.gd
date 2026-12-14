@@ -62,9 +62,10 @@ func _ready() -> void:
 	_check(rules.active == 1 and rules.shots[0] == 1, "P2 follows P1")
 	_check(caps[0].global_position.distance_to(course.starts[0].global_position) > 0.5, "the meter shot moved P1's cap")
 
-	# Off the wall on your own shot: a real drop, then back on the wall where it left, plus a penalty shot.
+	# Off the wall on your own shot: a real drop, then back to the last checkpoint passed, plus a penalty shot.
 	rules.active = 1
-	_place(caps[1], Vector3(14, 0, 0))
+	_place(caps[1], Vector3(15.3, 0, 0))  # on the wall's checkpoint
+	_place(caps[1], Vector3(16.2, 0, 0))
 	game._focus_player()
 	var lowest := [0.0]
 	var watch := func() -> void: lowest[0] = minf(lowest[0], caps[1].global_position.y)
@@ -74,7 +75,15 @@ func _ready() -> void:
 	var p1 := caps[1].global_position
 	_check(lowest[0] < -1.0, "off the wall the cap really falls (down to y %.2f)" % lowest[0])
 	_check(rules.shots[1] == 2 and rules.penalties[1] == 1, "own cap off the wall: +1 penalty shot (shots %d)" % rules.shots[1])
-	_check(not course.is_out(caps[1]) and course.place_at(p1) == "The wall (short way)" and absf(p1.x - 14.0) < 1.0, "back on the wall where it left %s" % p1)
+	_check(not course.is_out(caps[1]) and Vector2(p1.x - 15.0, p1.z).length() < 0.8, "back at the wall's checkpoint %s" % p1)
+	# Falling off before reaching any checkpoint: back to the tee.
+	rules.active = 0
+	course.forget(caps[0])
+	course.set_checkpoint(caps[0], course.starts[0].global_position)
+	_place(caps[0], Vector3(7.5, 0, 0))
+	game._focus_player()
+	await _shoot(Vector3(0, 0, -1) * 3.0)
+	_check(course.place_at(caps[0].global_position) == "The back step" and rules.penalties[0] == 1, "no checkpoint yet: back on the tee, +1 (%s)" % caps[0].global_position)
 	await _snapshot("off-wall")
 
 	# A cap knocked off by someone else's shot goes back without a penalty.
@@ -164,9 +173,14 @@ func _bot(index: int) -> int:
 			caps[i].collision_mask = 0
 	var cap := caps[index]
 	var shots := 0
+	# The bot can't time the hammers, doors and posts, so it waits a random moment before each shot, like a player
+	# who doesn't watch them. Seeded, so runs repeat.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
 	for attempt in 60:
 		game.rules.active = index
 		game._focus_player()
+		await _ticks(rng.randi_range(0, 400))
 		var aim := _bot_aim(cap)
 		await _shoot(aim)
 		shots = game.rules.shots[index]
@@ -193,6 +207,17 @@ func _bot_aim(cap: CapPhysics) -> Vector3:
 		var flat := Vector3(target.x - pos.x, 0, target.z - pos.z)
 		var clear := flat.length() <= reach and course.hazard_at(target) == null and course.contains_local(course.to_local(target), cap.radius + 0.15)
 		var side := flat.normalized().cross(Vector3.UP) * (cap.radius + 0.06)
+		# The whole path must stay on the course (it's raised: crossing a gap is a fall).
+		var steps := int(flat.length() / 0.2) + 1
+		for k in steps + 1:
+			if not clear:
+				break
+			var at := pos + flat * (float(k) / steps)
+			for o in [side, -side]:
+				var l := course.to_local(at + o)
+				var piece := course.piece_at(Vector2(l.x, l.z))
+				if piece == null or piece.out_of_bounds:
+					clear = false
 		for o in [Vector3.ZERO, side, -side]:
 			if not clear:
 				break

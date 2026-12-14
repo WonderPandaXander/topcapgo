@@ -84,7 +84,9 @@ func _ready() -> void:
 	caps[0].reset_to(hole + Vector3.LEFT * 1.38)
 	caps[1].reset_to(hole + Vector3.LEFT * 0.8)
 	await _shoot(Vector3.RIGHT * 3.35)
-	_check(rules.killer == 3 and rules.active == 1 and game._captured.has(1) and not game.yard.hole.overlaps_opening(caps[1]), "knocked-in runner exits without title")
+	_check(rules.killer == 1 and rules.active == 1 and not rules.bonus and game._captured.has(1) and not game.yard.hole.overlaps_opening(caps[1]),
+			"runner knocked into the hole becomes the Killer (the shooter's blunder), exits beside the hole, no bonus shot")
+	_check(is_equal_approx(rules.killer_time, match_rules_seconds()), "pushed-in Killer starts with a full clock")
 
 	game.new_round()
 	rules = game.rules
@@ -230,3 +232,7 @@ func _check(ok: bool, description: String) -> void:
 	print("PASS " if ok else "FAIL ", description)
 	if not ok:
 		failures += 1
+
+
+func match_rules_seconds() -> float:
+	return game.match_rules.killer_seconds

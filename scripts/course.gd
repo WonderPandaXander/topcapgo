@@ -50,6 +50,8 @@ var rocks: Array[Rock] = []
 ## The main route (the first one). `routes` holds every way to the hole, each ending at it.
 var route: Array[Vector3] = []
 var routes: Array = []  # Array of Array[Vector3]
+var checkpoints: Array[Checkpoint] = []
+var _reached: Dictionary = {}  # cap instance id -> world spot of the last checkpoint it reached
 var _routes_left: Array = []  # Array of Array[float]
 var bounds: Rect2
 var _route_left: Array = []
@@ -85,6 +87,8 @@ func _build() -> void:
 			hazards.append(child)
 		elif child is Mover:
 			movers.append(child)
+		elif child is Checkpoint:
+			checkpoints.append(child)
 		elif child is Rock:
 			rocks.append(child)
 	starts.sort_custom(func(a: StartZone, b: StartZone) -> bool: return a.number < b.number)
@@ -113,6 +117,8 @@ func _build() -> void:
 	if build_visuals:
 		for s in starts:
 			s.build_visual()
+		for c in checkpoints:
+			c.build_visual()
 		_build_backdrop()
 		if raised:
 			_build_block_sides()
@@ -199,10 +205,30 @@ func _physics_process(_delta: float) -> void:
 func track(cap: CapPhysics) -> void:
 	if not is_out(cap):
 		_last_in[cap.get_instance_id()] = cap.global_position
+		for c in checkpoints:
+			if c.covers(cap.global_position):
+				_reached[cap.get_instance_id()] = c.global_position
+
+
+## Remember a spot as the cap's checkpoint (its tee at the start, the hole side when it leaves the hole).
+func set_checkpoint(cap: CapPhysics, world_spot: Vector3) -> void:
+	_reached[cap.get_instance_id()] = Vector3(world_spot.x, 0.0, world_spot.z)
+
+
+## Puts a cap that fell off back at the last checkpoint it reached (or the nearest free spot to it). Returns false
+## if it hadn't reached one (the caller then uses the tee).
+func return_to_checkpoint(cap: CapPhysics) -> bool:
+	if not _reached.has(cap.get_instance_id()):
+		return false
+	var spot: Vector3 = _reached[cap.get_instance_id()]
+	cap.reset_to(nearest_legal_edge_point(spot, cap.radius, cap.height, [cap.get_rid()]))
+	_last_in[cap.get_instance_id()] = cap.global_position
+	return true
 
 
 func forget(cap: CapPhysics) -> void:
 	_last_in.erase(cap.get_instance_id())
+	_reached.erase(cap.get_instance_id())
 
 
 func place_back_if_out(cap: CapPhysics) -> bool:

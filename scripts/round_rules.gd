@@ -53,7 +53,13 @@ func expire_killer() -> int:
 	return old
 
 
-func finish_shot(scored: bool, contacts: Array[int], penalty: int = 0) -> Array[int]:
+## knocked_in: other caps that dropped into the hole on this shot (in the order they went in). The first one still
+## alive takes the Killer title from whoever had it: pushing someone in is the shooter's blunder (creator,
+## 14 December 2026). No bonus shot for them; their clock starts on their own turns.
+var knocked_in_killer := -1
+
+
+func finish_shot(scored: bool, contacts: Array[int], penalty: int = 0, knocked_in: Array[int] = []) -> Array[int]:
 	var eliminated: Array[int] = []
 	if winner() >= 0:
 		return eliminated
@@ -61,6 +67,7 @@ func finish_shot(scored: bool, contacts: Array[int], penalty: int = 0) -> Array[
 	penalties[active] += penalty
 	bonus = false
 	bonus_for_title = false
+	knocked_in_killer = -1
 	# contacts: caps that touched the Killer this shot, whoever was shooting.
 	if killer >= 0:
 		for other in contacts:
@@ -73,6 +80,14 @@ func finish_shot(scored: bool, contacts: Array[int], penalty: int = 0) -> Array[
 		bonus = true
 		bonus_for_title = true
 		return eliminated
+	if not scored or active == killer:
+		for other in knocked_in:
+			if other != active and other != killer and alive[other]:
+				killer = other
+				knocked_in_killer = other
+				if winner() < 0:
+					_advance()
+				return eliminated
 	if active == killer and not eliminated.is_empty() and settings.extra_shot_after_kill and winner() < 0:
 		bonus = true
 		return eliminated

@@ -82,6 +82,7 @@ func new_round() -> void:
 		_set_type(i, cap_types[0])
 		if course != null:
 			course.forget(cap)
+			course.set_checkpoint(cap, cap.global_position)
 	_places = ["", "", "", ""]
 	hud.bind(rules, caps, yard.hole, course)
 	_focus_player()
@@ -278,7 +279,11 @@ func _resolve() -> void:
 			penalty = course.out_of_bounds_penalty
 		elif course.hazard_at(shooter_cap.global_position) != null:
 			penalty = course.hazard_at(shooter_cap.global_position).penalty
-	_eliminated = rules.finish_shot(_captured.has(shooter), _contacts, penalty)
+	var knocked_in: Array[int] = []
+	for i in _captured:
+		if i != shooter:
+			knocked_in.append(i)
+	_eliminated = rules.finish_shot(_captured.has(shooter), _contacts, penalty, knocked_in)
 	var events: Array[String] = []
 	for i in _eliminated:
 		var victim := caps[i]
@@ -306,7 +311,10 @@ func _resolve() -> void:
 		cap.angular_velocity = Vector3.ZERO
 		if _captured.has(i) or yard.hole.below_capture_depth(cap) and yard.hole.overlaps_opening(cap):
 			_exit_hole(i)
-			events.append("P%d exits" % (i + 1))
+			if i == rules.knocked_in_killer:
+				events.append("P%d knocked in: P%d is the Killer!" % [i + 1, i + 1])
+			else:
+				events.append("P%d exits" % (i + 1))
 		elif course != null and _shot_starts.size() == caps.size() and course.hazard_at(cap.global_position) != null:
 			var hazard := course.hazard_at(cap.global_position)
 			cap.reset_to(_shot_starts[i] - Vector3(0.0, cap.rest_height(), 0.0))
@@ -314,6 +322,12 @@ func _resolve() -> void:
 				events.append("P%d fell in %s  +%d shot" % [i + 1, hazard.hazard_name, penalty])
 			else:
 				events.append("P%d in %s, back" % [i + 1, hazard.hazard_name])
+		elif i == shooter and penalty > 0 and yard.is_out(cap) and course.checkpoints.size() > 0:
+			# Fell off on your own shot: back to the last checkpoint you reached (the tee if none), plus the penalty.
+			if not course.return_to_checkpoint(cap):
+				cap.reset_to(yard.starts[i].global_position)
+				course.set_checkpoint(cap, cap.global_position)
+			events.append("P%d fell off: back to the checkpoint  +%d shot" % [i + 1, penalty])
 		elif yard.place_back_if_out(cap):
 			if i == shooter and penalty > 0:
 				events.append("P%d out  +%d shot" % [i + 1, penalty])
@@ -357,8 +371,12 @@ func _send_to_tee(index: int) -> void:
 			cap.reset_to(spot)
 			if course != null:
 				course.forget(cap)
+				course.set_checkpoint(cap, spot)
 			return
 	cap.reset_to(yard.starts[index].global_position)
+	if course != null:
+		course.forget(cap)
+		course.set_checkpoint(cap, cap.global_position)
 
 
 func _exit_hole(index: int) -> void:
@@ -376,6 +394,8 @@ func _exit_hole(index: int) -> void:
 				break
 		if free:
 			caps[index].reset_to(spot)
+			if course != null:
+				course.set_checkpoint(caps[index], spot)
 			return
 
 
