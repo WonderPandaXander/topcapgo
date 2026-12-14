@@ -68,7 +68,7 @@ static func _paint(fruit: Fruit, r: float, a: float, p: Vector2, seeds: Array[Ve
 		Fruit.LEMON, Fruit.ORANGE:
 			var lemon := fruit == Fruit.LEMON
 			if r > 0.95:
-				return Color("f2d523") if lemon else Color("f08a12")
+				return Color("e8c000") if lemon else Color("f08a12")
 			if r > 0.87:
 				return Color("fbf6dc")
 			if r < 0.07:
@@ -76,8 +76,8 @@ static func _paint(fruit: Fruit, r: float, a: float, p: Vector2, seeds: Array[Ve
 			var wedges := 9 if lemon else 10
 			if _wedge_edge(a, wedges) * TAU / wedges * r < 0.018:
 				return Color("fff8e0")
-			var flesh := Color("f7eb7a") if lemon else Color("ffab3a")
-			var deep := Color("e9d34c") if lemon else Color("f2861b")
+			var flesh := Color("ffe02e") if lemon else Color("ffab3a")
+			var deep := Color("f2bf00") if lemon else Color("f2861b")
 			# Juice cells: fine radial streaks.
 			return flesh.lerp(deep, clampf(0.5 + 0.5 * sin(a * 90.0 + r * 40.0) * 0.6 + r * 0.3, 0.0, 1.0))
 		Fruit.WATERMELON:

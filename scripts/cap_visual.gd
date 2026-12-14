@@ -11,8 +11,8 @@ extends MeshInstance3D
 @export var wall_thickness: float = 0.06  ## fraction of radius
 @export var plate_thickness: float = 0.2  ## fraction of height; the inside floor sits this far above the bottom
 @export var coin_radius: float = 0.8  ## fraction of radius: the fruit slice
-@export var coin_thickness: float = 0.22  ## fraction of height at the slice's edge
-@export var slice_bulge: float = 0.12  ## fraction of height the juicy slice domes up in the middle
+@export var coin_thickness: float = 0.55  ## fraction of height at the slice's edge: a thick slice, raised up in the cap
+@export var slice_bulge: float = 0.22  ## fraction of height the juicy slice domes up in the middle
 
 var _paint_mat: StandardMaterial3D
 var _inner_mat: StandardMaterial3D
