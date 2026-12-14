@@ -1,0 +1,137 @@
+import math, sys
+out = []
+res = [
+ ('script','res://scripts/course.gd','course'),
+ ('script','res://scripts/course_piece.gd','piece'),
+ ('script','res://scripts/block.gd','block'),
+ ('script','res://scripts/start_zone.gd','start'),
+ ('script','res://scripts/hole.gd','hole'),
+ ('script','res://scripts/hazard.gd','hazard'),
+ ('script','res://scripts/surface_zone.gd','zone'),
+ ('script','res://scripts/prop.gd','prop'),
+ ('script','res://scripts/mover.gd','mover'),
+ ('script','res://scripts/rock.gd','rock'),
+ ('script','res://scripts/hole_config.gd','holecfgscript'),
+ ('res','res://config/surfaces/stoep_red.tres','stoep'),
+ ('res','res://config/surfaces/cracked_stoep.tres','cracked'),
+ ('res','res://config/surfaces/wall_top.tres','walltop'),
+ ('res','res://config/surfaces/smooth_concrete.tres','concrete'),
+ ('res','res://config/surfaces/leaf_litter.tres','leaves'),
+ ('res','res://config/surfaces/puddle.tres','puddle'),
+ ('res','res://config/surfaces/grass.tres','grass'),
+]
+out.append(f'[gd_scene load_steps={len(res)+2} format=3]\n')
+for kind,path,id in res:
+    t = 'Script' if kind=='script' else 'Resource'
+    out.append(f'[ext_resource type="{t}" path="{path}" id="{id}"]')
+# Odd-shaped hole: a trapezium, wide side to the north (-z).
+out.append('''
+[sub_resource type="Resource" id="holecfg"]
+script = ExtResource("holecfgscript")
+radius = 0.45
+pit_depth = 0.16
+lip_bevel = 0.04
+lip_bevel_width = 0.04
+segments = 48
+shape = PackedVector2Array(0.399, -0.017, 0.35, 0.171, 0.283, 0.32, 0.147, 0.329, 0.003, 0.436, -0.16, 0.358, -0.389, 0.294, -0.391, 0.121, -0.489, -0.12, -0.287, -0.217, -0.154, -0.354, -0.008, -0.418, 0.12, -0.516, 0.308, -0.376, 0.401, -0.217)
+wall_bounce = 0.3
+seam_drop = 0.0015
+rim_width = 0.05
+capture_depth = 0.06
+capture_speed = 0.5
+footprint_tolerance = 0.012
+pit_color = Color(0.07, 0.06, 0.05, 1)
+rim_color = Color(0.96, 0.86, 0.35, 1)
+''')
+out.append('''[node name="BackYard" type="Node3D"]
+script = ExtResource("course")
+course_name = "The Back Yard"
+par = 7
+apron_width = 4.0
+out_margin = 0.2
+raised = true
+drop_height = 4.0
+ground_below = ExtResource("grass")
+surface = ExtResource("stoep")
+wall_color = Color(0.86, 0.8, 0.7, 1)
+backdrop_color = Color(0.3, 0.45, 0.2, 1)
+''')
+def node(name, script, pos, props, rot_y=None, parent='.', ntype='Node3D'):
+    s = f'[node name="{name}" type="{ntype}" parent="{parent}"]\n'
+    if rot_y is None:
+        s += f'position = Vector3({pos[0]}, {pos[1]}, {pos[2]})\n'
+    else:
+        c, sn = math.cos(math.radians(rot_y)), math.sin(math.radians(rot_y))
+        s += f'transform = Transform3D({c:.6f}, 0, {-sn:.6f}, 0, 1, 0, {sn:.6f}, 0, {c:.6f}, {pos[0]}, {pos[1]}, {pos[2]})\n'
+    if script:
+        s += f'script = ExtResource("{script}")\n'
+    for k,v in props.items():
+        s += f'{k} = {v}\n'
+    out.append(s)
+def piece(name, x0, x1, z0, z1, surf, place='', friction=None):
+    p = {'size': f'Vector2({x1-x0}, {z1-z0})', 'surface': f'ExtResource("{surf}")'}
+    if place: p['place_name'] = f'"{place}"'
+    if friction is not None: p['friction'] = friction
+    node(name, 'piece', ((x0+x1)/2, 0, (z0+z1)/2), p)
+# Ground pieces
+piece('Tee', -6, 0, -4, 4, 'stoep', 'The back step')
+piece('Wall', 0, 30, -0.6, 0.6, 'walltop', 'The wall (short way)')
+piece('Green', 30, 42, -6, 6, 'stoep', 'Under the tree')
+piece('GateStep', -6, 0, 4, 7, 'stoep', 'The yard gate (long way)')
+piece('Yard', -8, 14, 7, 17, 'stoep', 'The yard')
+piece('SidePath', 14, 36, 10, 14, 'concrete', 'The side path')
+piece('Corner', 36, 42, 6, 14, 'stoep')
+node('Hole', 'hole', (37.5, 0, -1.5), {'config': 'SubResource("holecfg")'})
+for i,z in enumerate([-2.25, -0.75, 0.75, 2.25]):
+    node(f'Start{i+1}', 'start', (-4.5, 0, z), {'number': i+1}, ntype='Marker3D')
+def block(name, pos, size, rot=None, color='Color(0.86, 0.8, 0.7, 1)', branch=False):
+    p = {'size': f'Vector3({size[0]}, {size[1]}, {size[2]})', 'color': color}
+    if branch:
+        p['branch_look'] = 'true'
+    node(name, 'block', pos, p, rot, ntype='StaticBody3D')
+def mover(name, kind, pos, props, rot=None):
+    p = {'kind': kind}; p.update(props)
+    node(name, 'mover', pos, p, rot, ntype='AnimatableBody3D')
+# 1. The yard gate (long way): a wall with a doorway and a sliding door you time.
+block('GateWallWest', (-5.025, 0, 5.5), (1.95, 0.45, 0.25))
+block('GateWallEast', (-0.975, 0, 5.5), (1.95, 0.45, 0.25))
+mover('GateDoor', 0, (-3, 0, 5.78), {'period': 3.6, 'door_size': 'Vector3(1.8, 0.4, 0.2)', 'travel': 2.0,
+      'hold_open': 0.32, 'hold_shut': 0.28})
+# 2. The yard: posts that pop out of the ground, a rock to hide behind (or hop), cracked stoep, a fallen branch.
+posts = [(3.5, 8.6, 0.0), (3.5, 11.2, 0.33), (3.5, 13.8, 0.66), (3.5, 16.2, 0.15), (6.0, 9.9, 0.5), (6.0, 12.5, 0.83), (6.0, 15.0, 0.2)]
+for i,(x,z,o) in enumerate(posts):
+    mover(f'Post{i+1}', 1, (x, 0, z), {'period': 3.0, 'offset': o, 'hold_up': 0.35, 'hold_down': 0.35})
+node('YardRock', 'rock', (10.5, 0, 10.0), {'size': 'Vector3(1.4, 0.45, 1.05)', 'seed_value': 3}, ntype='StaticBody3D')
+node('YardRock2', 'rock', (-0.5, 0, 15.0), {'size': 'Vector3(1.2, 0.4, 0.9)', 'seed_value': 8}, ntype='StaticBody3D')
+def zone(name, pos, size, surf):
+    node(name, 'zone', pos, {'surface': f'ExtResource("{surf}")', 'size': f'Vector2({size[0]}, {size[1]})'}, ntype='Area3D')
+zone('YardCracks', (-4.5, 0, 12.0), (4.0, 3.0), 'cracked')
+zone('YardCracks2', (11.0, 0, 15.5), (5.0, 2.0), 'cracked')
+# 3. The side path: a second sliding door, a puddle you can fall into, a branch half across.
+block('PathGateNorth', (19.0, 0, 10.6), (0.25, 0.45, 1.2))
+block('PathGateSouth', (19.0, 0, 13.4), (0.25, 0.45, 1.2))
+mover('PathDoor', 0, (19.28, 0, 12.0), {'period': 2.8, 'offset': 0.5, 'door_size': 'Vector3(1.7, 0.4, 0.2)', 'travel': 1.9,
+      'hold_open': 0.3, 'hold_shut': 0.3}, rot=90)
+zone('CornerCracks', (39.0, 0, 9.0), (4.0, 3.0), 'cracked')
+# 4. The wall (short way): thin, no barriers, two swinging hammers.
+hammer_colors = [('Color(0.95, 0.75, 0.2, 1)', 'Color(0.85, 0.2, 0.25, 1)'), ('Color(0.3, 0.75, 0.9, 1)', 'Color(0.98, 0.95, 0.85, 1)')]
+for k,(x,period,off) in enumerate([(5.5, 2.6, 0.0), (11.5, 3.1, 0.4), (17.5, 2.8, 0.75), (23.5, 3.4, 0.2)]):
+    col, stripe = hammer_colors[k % 2]
+    mover(f'Hammer{k+1}', 2, (x, 0, 0.0), {'period': period, 'offset': off, 'pivot_height': 3.4, 'swing_degrees': 62.0,
+          'color': col, 'stripe_color': stripe})
+# 5. The green under the tree: odd hole, one rock, twigs fallen from the tree.
+node('Puddle', 'hazard', (40.3, 0, -1.2), {'size': 'Vector2(2.4, 4.4)', 'surface': 'ExtResource("puddle")',
+     'hazard_name': '"the puddle"', 'penalty': 1, 'grate': 'false'})
+node('GreenRock', 'rock', (34.6, 0, 1.6), {'size': 'Vector3(1.3, 0.45, 1.0)', 'seed_value': 5}, ntype='StaticBody3D')
+# Scenery (no collision): the tree on the ground below, the house behind the tee.
+node('Tree', 'prop', (44.5, -4, -3.0), {'kind': 1, 'size': 'Vector3(6, 9, 6)', 'color': 'Color(0.3, 0.52, 0.22, 1)'})
+node('YardTree', 'prop', (-3.0, -4, 19.5), {'kind': 1, 'size': 'Vector3(5, 8.5, 5)', 'color': 'Color(0.34, 0.5, 0.2, 1)'})
+node('House', 'prop', (-12.0, -4, 0.0), {'kind': 0, 'size': 'Vector3(8, 6.5, 12)', 'color': 'Color(0.85, 0.76, 0.6, 1)'})
+# Routes: the long way round (main) and the short way along the wall. Each ends at the hole.
+out.append('[node name="Route" type="Node3D" parent="."]\n')
+for i,(x,z) in enumerate([(-3,0),(-3,5.5),(-3,9.5),(8,12),(16,12),(39,12),(39,6)]):
+    node(f'W{i:02d}', None, (x,0,z), {}, parent='Route', ntype='Marker3D')
+out.append('[node name="RouteShort" type="Node3D" parent="."]\n')
+for i,(x,z) in enumerate([(-3,0),(1,0),(30,0),(34,-1)]):
+    node(f'S{i:02d}', None, (x,0,z), {}, parent='RouteShort', ntype='Marker3D')
+open(sys.argv[1],'w').write('\n'.join(out))

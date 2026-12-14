@@ -89,9 +89,9 @@ func _ready() -> void:
 
 	# The puddle: stop in it and it counts as falling in: back to where the shot started, plus a penalty shot.
 	var stopped_in := false
-	for impulse in [1.6, 2.0, 2.4, 2.8, 3.2, 3.6]:
+	for impulse in [3.6, 4.0, 4.4, 4.8, 5.2, 5.6, 6.0]:
 		rules.active = 3
-		var start := Vector3(23.5, 0, 12.0)
+		var start := Vector3(36.0, 0, 0.4)  # on the green, puddle just past the hole
 		_place(caps[3], start)
 		game._focus_player()
 		var shots_before := rules.shots[3]
@@ -117,7 +117,7 @@ func _ready() -> void:
 
 	# Between turns a hammer can knock a resting cap off the wall: it goes back on, clear of the hammer, no penalty.
 	rules.active = 0
-	_place(caps[1], Vector3(10.0, 0, 0))
+	_place(caps[1], Vector3(11.5, 0, 0))
 	game._focus_player()
 	var fell := false
 	for t in 1500:

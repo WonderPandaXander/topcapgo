@@ -21,6 +21,13 @@ extends Resource
 ## Odd-shaped hole: the opening's corners in the hole's local XZ plane (a convex polygon round the centre, any
 ## winding). Empty = a round hole of `radius`. The cap only drops where its whole footprint fits inside.
 @export var shape: PackedVector2Array = PackedVector2Array()
+## Build a shaped hole's collision from convex wedges (sharp-cornered shapes like a trapezium, whose triangle mesh
+## caught sliding caps) instead of one triangle mesh (round-ish shapes: wedges throw caps back out sideways).
+@export var convex_wedges: bool = false
+## How far the hole's collision sits below the floor top. Caps sink about 1.4 mm into box floors but less into the
+## hole's triangle mesh, so a flush hole left a tiny step at the square's edge that stopped caps dead and threw
+## them back. Only used when the floor is boxes (courses).
+@export var seam_drop: float = 0.0
 ## Pit walls and bevel soak up bounce (absorbent material), so caps don't spring back out of the hole.
 @export var wall_bounce: float = 0.3
 ## Width of the painted band round the top of the opening, outside the bevel (visual only).

@@ -26,8 +26,9 @@ pit_depth = 0.16
 lip_bevel = 0.04
 lip_bevel_width = 0.04
 segments = 48
-shape = PackedVector2Array(-0.68, -0.42, 0.68, -0.42, 0.34, 0.36, -0.34, 0.36)
+shape = PackedVector2Array(0.399, -0.017, 0.35, 0.171, 0.283, 0.32, 0.147, 0.329, 0.003, 0.436, -0.16, 0.358, -0.389, 0.294, -0.391, 0.121, -0.489, -0.12, -0.287, -0.217, -0.154, -0.354, -0.008, -0.418, 0.12, -0.516, 0.308, -0.376, 0.401, -0.217)
 wall_bounce = 0.3
+seam_drop = 0.0015
 rim_width = 0.05
 capture_depth = 0.06
 capture_speed = 0.5
@@ -230,19 +231,6 @@ script = ExtResource("zone")
 surface = ExtResource("cracked")
 size = Vector2(5.0, 2.0)
 
-[node name="YardBranch" type="StaticBody3D" parent="."]
-transform = Transform3D(0.882948, 0, -0.469472, 0, 1, 0, 0.469472, 0, 0.882948, -1.5, 0, 9.4)
-script = ExtResource("block")
-size = Vector3(3.2, 0.14, 0.14)
-color = Color(0.42, 0.3, 0.2, 1)
-branch_look = true
-
-[node name="YardLeaves" type="Area3D" parent="."]
-position = Vector3(-1.5, 0, 9.4)
-script = ExtResource("zone")
-surface = ExtResource("leaves")
-size = Vector2(3.6, 1.8)
-
 [node name="PathGateNorth" type="StaticBody3D" parent="."]
 position = Vector3(19.0, 0, 10.6)
 script = ExtResource("block")
@@ -266,28 +254,6 @@ travel = 1.9
 hold_open = 0.3
 hold_shut = 0.3
 
-[node name="Puddle" type="Node3D" parent="."]
-position = Vector3(27.5, 0, 12.4)
-script = ExtResource("hazard")
-size = Vector2(5, 3.2)
-surface = ExtResource("puddle")
-hazard_name = "the puddle"
-penalty = 1
-grate = false
-
-[node name="PathBranch" type="StaticBody3D" parent="."]
-transform = Transform3D(0.309017, 0, -0.951057, 0, 1, 0, 0.951057, 0, 0.309017, 32.6, 0, 12.8)
-script = ExtResource("block")
-size = Vector3(2.6, 0.14, 0.14)
-color = Color(0.42, 0.3, 0.2, 1)
-branch_look = true
-
-[node name="PathLeaves" type="Area3D" parent="."]
-position = Vector3(32.6, 0, 12.6)
-script = ExtResource("zone")
-surface = ExtResource("leaves")
-size = Vector2(1.6, 2.8)
-
 [node name="CornerCracks" type="Area3D" parent="."]
 position = Vector3(39.0, 0, 9.0)
 script = ExtResource("zone")
@@ -295,16 +261,18 @@ surface = ExtResource("cracked")
 size = Vector2(4.0, 3.0)
 
 [node name="Hammer1" type="AnimatableBody3D" parent="."]
-position = Vector3(10.0, 0, 0.0)
+position = Vector3(5.5, 0, 0.0)
 script = ExtResource("mover")
 kind = 2
 period = 2.6
 offset = 0.0
 pivot_height = 3.4
 swing_degrees = 62.0
+color = Color(0.95, 0.75, 0.2, 1)
+stripe_color = Color(0.85, 0.2, 0.25, 1)
 
 [node name="Hammer2" type="AnimatableBody3D" parent="."]
-position = Vector3(20.0, 0, 0.0)
+position = Vector3(11.5, 0, 0.0)
 script = ExtResource("mover")
 kind = 2
 period = 3.1
@@ -314,24 +282,42 @@ swing_degrees = 62.0
 color = Color(0.3, 0.75, 0.9, 1)
 stripe_color = Color(0.98, 0.95, 0.85, 1)
 
+[node name="Hammer3" type="AnimatableBody3D" parent="."]
+position = Vector3(17.5, 0, 0.0)
+script = ExtResource("mover")
+kind = 2
+period = 2.8
+offset = 0.75
+pivot_height = 3.4
+swing_degrees = 62.0
+color = Color(0.95, 0.75, 0.2, 1)
+stripe_color = Color(0.85, 0.2, 0.25, 1)
+
+[node name="Hammer4" type="AnimatableBody3D" parent="."]
+position = Vector3(23.5, 0, 0.0)
+script = ExtResource("mover")
+kind = 2
+period = 3.4
+offset = 0.2
+pivot_height = 3.4
+swing_degrees = 62.0
+color = Color(0.3, 0.75, 0.9, 1)
+stripe_color = Color(0.98, 0.95, 0.85, 1)
+
+[node name="Puddle" type="Node3D" parent="."]
+position = Vector3(40.3, 0, -1.2)
+script = ExtResource("hazard")
+size = Vector2(2.4, 4.4)
+surface = ExtResource("puddle")
+hazard_name = "the puddle"
+penalty = 1
+grate = false
+
 [node name="GreenRock" type="StaticBody3D" parent="."]
 position = Vector3(34.6, 0, 1.6)
 script = ExtResource("rock")
 size = Vector3(1.3, 0.45, 1.0)
 seed_value = 5
-
-[node name="GreenBranch" type="StaticBody3D" parent="."]
-transform = Transform3D(0.438371, 0, -0.898794, 0, 1, 0, 0.898794, 0, 0.438371, 39.9, 0, -2.6)
-script = ExtResource("block")
-size = Vector3(2.2, 0.14, 0.14)
-color = Color(0.42, 0.3, 0.2, 1)
-branch_look = true
-
-[node name="GreenLeaves" type="Area3D" parent="."]
-position = Vector3(39.6, 0, -3.4)
-script = ExtResource("zone")
-surface = ExtResource("leaves")
-size = Vector2(3.0, 3.0)
 
 [node name="Tree" type="Node3D" parent="."]
 position = Vector3(44.5, -4, -3.0)
@@ -346,6 +332,13 @@ script = ExtResource("prop")
 kind = 1
 size = Vector3(5, 8.5, 5)
 color = Color(0.34, 0.5, 0.2, 1)
+
+[node name="House" type="Node3D" parent="."]
+position = Vector3(-12.0, -4, 0.0)
+script = ExtResource("prop")
+kind = 0
+size = Vector3(8, 6.5, 12)
+color = Color(0.85, 0.76, 0.6, 1)
 
 [node name="Route" type="Node3D" parent="."]
 

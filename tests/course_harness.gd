@@ -6,7 +6,7 @@ extends Node3D
 ##   C1 no one-shot hole from the tee, the yard or the side path
 ##   C2 two real routes: shots from the tee end on the wall (short way) and through the yard gate (long way)
 ##   C3 caps cross the joins between floor boxes without catching
-##   C4 the odd-shaped hole: a gentle shot through its wide middle drops, a graze along its narrow end doesn't
+##   C4 the crack-shaped hole: a medium shot through the middle drops, one grazing the edge rolls on
 ##   C5 off the wall: the cap really drops, and is put back on the wall next to where it left, clear of the hammers
 ##   C6 the moving obstacles: a shut door stops a cap and an open one lets it through, a post pops a cap up,
 ##      a hammer knocks a cap off the wall
@@ -32,7 +32,7 @@ func _ready() -> void:
 
 	# C1: no hole in one from the tee, the yard or the side path.
 	var shots: Array[Dictionary] = []
-	var froms: Array[Vector3] = [course.starts[0].global_position, course.starts[3].global_position, Vector3(8, 0, 12), Vector3(16, 0, 12), Vector3(30, 0, 0)]
+	var froms: Array[Vector3] = [course.starts[0].global_position, course.starts[3].global_position, Vector3(8, 0, 12), Vector3(16, 0, 12), Vector3(24, 0, 0)]
 	for p in froms:
 		for a in 72:
 			for kind in [LIGHT, HEAVY]:
@@ -41,7 +41,7 @@ func _ready() -> void:
 	await _run(shots)
 	var holed := shots.filter(func(j: Dictionary) -> bool: return j.captured)
 	print("C1: %d shots, %d off the course, %d holed" % [shots.size(), _count_out(shots), holed.size()])
-	_check(holed.is_empty(), "C1 no one-shot hole from the tee, the yard, the side path or the end of the wall")
+	_check(holed.is_empty(), "C1 no one-shot hole from the tee, the yard, the side path or the middle of the wall")
 
 	# C2: from the tee, some shots end on the wall and some get through the yard gate.
 	shots = []
@@ -75,12 +75,13 @@ func _ready() -> void:
 			print("   short: from %s power %.1f %s: %.2f of predicted %.2f" % [j.from, j.power, j.kind.display_name, got, expected])
 	_check(caught == 0, "C3 caps cross the joins between floor boxes without catching")
 
-	# C4: the odd-shaped hole (wide side north, narrow side south).
+	# C4: the crack-shaped hole (roughly round, uneven edge).
 	shots = []
 	var h := course.hole.global_position
 	for kind in [LIGHT, HEAVY]:
-		shots.append(_shot(h + Vector3(-1.4, 0, -0.08), 0.0, _impulse_for(kind, 1.75), kind))
-		var g := _shot(h + Vector3(-1.4, 0, 0.3), 0.0, _impulse_for(kind, 1.75), kind)
+		var power := 3.0 if kind == LIGHT else 4.6
+		shots.append(_shot(h + Vector3(-1.4, 0, 0.05), 0.0, power, kind))
+		var g := _shot(h + Vector3(-1.4, 0, 0.5), 0.0, power, kind)
 		g["graze"] = true
 		shots.append(g)
 	await _run(shots)
@@ -88,8 +89,8 @@ func _ready() -> void:
 	for j in shots:
 		if j.captured == j.has("graze"):
 			ok4 = false
-		print("   hole %s %s captured=%s, ended %s" % ["narrow-end graze" if j.has("graze") else "gentle middle", j.kind.display_name, j.captured, j.end - h])
-	_check(ok4, "C4 gentle shot through the wide middle drops, a graze along the narrow end rolls on")
+		print("   hole %s %s captured=%s, ended %s" % ["edge graze" if j.has("graze") else "through the middle", j.kind.display_name, j.captured, j.end - h])
+	_check(ok4, "C4 the crack-shaped hole: a medium shot through the middle drops, one grazing the edge rolls on")
 
 	# C5: off the wall. Shots sideways off the wall between and away from the hammers.
 	shots = []
@@ -142,7 +143,7 @@ func _ready() -> void:
 	print("   cap on a post: rose to y %.2f, now at %s" % [popped, sitter.global_position])
 	_check(popped > 0.2, "C6 a post rising under a cap pops it up")
 	sitter.queue_free()
-	var victim := _make_cap(Vector3(10.0, 0, 0.0), HEAVY)
+	var victim := _make_cap(Vector3(11.5, 0, 0.0), HEAVY)
 	var knocked := false
 	for t in 900:
 		await get_tree().physics_frame

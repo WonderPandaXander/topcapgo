@@ -4,11 +4,17 @@ extends StaticBody3D
 ## runs up its sloped side and is thrown up and over (a hop), so it can land on whoever is hiding there.
 ## The cap can't really slide up a slope (its tilt is locked, see the slope probe), so the hop is an upward impulse
 ## given when a fast cap reaches the rock's foot, scaled by how fast it was coming at the rock.
-## Place it on the floor by its base centre; size is X by Y (height) by Z.
+## Place it on the floor by its base centre; size is X by Y (height) by Z. It's shaped like a ramp: a long, pale
+## slope on its -X side with arrows painted up it, the peak pushed back towards +X, so it reads as a launcher.
+## Turn the node so -X faces the way caps come from.
 
 @export var size: Vector3 = Vector3(1.3, 0.45, 1.0)
 @export var color: Color = Color(0.5, 0.48, 0.45)
 @export var seed_value: int = 3
+## How far towards +X the peak sits (share of half the length): the bigger, the longer and gentler the ramp side.
+@export var ramp_skew: float = 0.55
+@export var ramp_color: Color = Color(0.78, 0.74, 0.66)
+@export var arrow_color: Color = Color(0.98, 0.78, 0.2)
 ## Friction of the rock's skin. Smooth, so a cap that lands on it slides off.
 @export var skin_friction: float = 0.0
 ## A real cap that comes to rest on top of a rock tips off it. Ours can't tip (and can balance on the top), so a
@@ -80,13 +86,14 @@ func build(phys: PhysicsMaterial, visuals: bool) -> void:
 		mi.name = "Mesh"
 		mi.mesh = _rock_mesh(points)
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
+		mat.vertex_color_use_as_albedo = true
 		mat.roughness = 0.95
 		mat.albedo_texture = ProceduralTextures.grain(0.35, 0.09, seed_value, 2)
 		mat.uv1_triplanar = true
 		mat.uv1_scale = Vector3.ONE * 1.5
 		mi.material_override = mat
 		add_child(mi)
+		add_child(_arrows())
 
 
 func _physics_process(delta: float) -> void:
@@ -133,8 +140,9 @@ func _shape_points() -> PackedVector3Array:
 		for i in SEGS:
 			var a := TAU * i / SEGS + rng.randf_range(-0.12, 0.12)
 			var wobble := rng.randf_range(0.88, 1.06)
-			pts.append(Vector3(cos(a) * size.x * 0.5 * r * wobble, y, sin(a) * size.z * 0.5 * r * wobble))
-	pts.append(Vector3(0.0, size.y, 0.0))
+			var shift := size.x * 0.5 * ramp_skew * (1.0 - r)
+			pts.append(Vector3(cos(a) * size.x * 0.5 * r * wobble + shift, y, sin(a) * size.z * 0.5 * r * wobble))
+	pts.append(Vector3(size.x * 0.5 * ramp_skew * 0.7, size.y, 0.0))
 	return pts
 
 
@@ -149,12 +157,48 @@ func _rock_mesh(pts: PackedVector3Array) -> ArrayMesh:
 			var a := pts[k * SEGS + i]
 			var b := pts[k * SEGS + j]
 			if k == RINGS - 1:
-				for v in [a, b, top]:
-					st.add_vertex(v)
+				_tri(st, a, b, top)
 			else:
 				var c := pts[(k + 1) * SEGS + j]
 				var d := pts[(k + 1) * SEGS + i]
-				for v in [a, b, c, a, c, d]:
-					st.add_vertex(v)
+				_tri(st, a, b, c)
+				_tri(st, a, c, d)
 	st.generate_normals()
 	return st.commit()
+
+
+## The ramp side (faces looking back along -X and up) is pale, the rest stone grey.
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var n := (c - a).cross(b - a).normalized()
+	var pale := clampf((-n.x - 0.15) * 2.0, 0.0, 1.0) * clampf(n.y * 2.0, 0.0, 1.0)
+	st.set_color(color.lerp(ramp_color, pale))
+	for v in [a, b, c]:
+		st.add_vertex(v)
+
+
+## Two chevrons pointing up the ramp, lying just above its slope (scenery only).
+func _arrows() -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(arrow_color)
+	var peak := Vector3(size.x * 0.5 * ramp_skew * 0.7, size.y, 0.0)
+	var foot := Vector3(-size.x * 0.5, 0.0, 0.0)
+	var up := (peak - foot).normalized()
+	var side := Vector3(0, 0, 1) * size.z * 0.22
+	for k in 2:
+		var tip := foot.lerp(peak, 0.42 + 0.26 * k) + Vector3(0, 0.035, 0)
+		var back := tip - up * size.x * 0.12
+		var w := up * size.x * 0.07
+		for s: float in [-1.0, 1.0]:
+			var outer: Vector3 = back + side * s
+			for v in [tip, outer, outer - w, tip, outer - w, tip - w]:
+				st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.name = "Arrows"
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 0.6
+	mi.material_override = mat
+	return mi

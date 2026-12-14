@@ -73,20 +73,22 @@ func _walk_angles() -> PackedFloat32Array:
 
 ## Signed distance (local XZ) from a point to the opening's edge: positive inside.
 func _inside_distance(p: Vector2) -> float:
+	# Signed distance to the opening's edge, positive inside. Works for any star-shaped outline (an eroded crack
+	# has dents), not only convex ones.
 	if config.shape.is_empty():
 		return config.radius - p.length()
 	var n := config.shape.size()
-	var area := 0.0
-	for i in n:
-		area += config.shape[i].cross(config.shape[(i + 1) % n])
-	var sgn := 1.0 if area > 0.0 else -1.0
 	var best := INF
+	var inside := false
 	for i in n:
 		var a := config.shape[i]
 		var b := config.shape[(i + 1) % n]
-		var e := (b - a).normalized()
-		best = minf(best, sgn * e.cross(p - a))
-	return best
+		var e := b - a
+		var t := clampf((p - a).dot(e) / maxf(e.length_squared(), 1e-9), 0.0, 1.0)
+		best = minf(best, p.distance_to(a + e * t))
+		if (a.y > p.y) != (b.y > p.y) and p.x < a.x + (p.y - a.y) / (b.y - a.y) * e.x:
+			inside = not inside
+	return best if inside else -best
 
 
 func _local_xz(world_point: Vector3) -> Vector2:
@@ -107,6 +109,7 @@ func build(floor_material: PhysicsMaterial, floor_thickness: float, visuals: boo
 	body.physics_material_override = mat
 	body.collision_layer = 1
 	body.collision_mask = 0
+	body.position.y = -config.seam_drop
 	add_child(body)
 	var c := config.lip_bevel
 	var d := config.pit_depth
@@ -114,7 +117,7 @@ func build(floor_material: PhysicsMaterial, floor_thickness: float, visuals: boo
 	var walk := _walk_angles()
 	var n := walk.size()
 	var bevel := _bevel_width()
-	var shaped := not config.shape.is_empty()
+	var shaped := not config.shape.is_empty() and config.convex_wedges
 	# Round holes: one triangle mesh for the whole gap: floor-level ring out to the square, bevel and pit wall.
 	var faces := PackedVector3Array()
 	for i in n:
