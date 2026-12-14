@@ -34,7 +34,7 @@ Based on Sqobhingo. **Don't change these quietly.** If something seems wrong, as
 
 ## Owner decisions recorded by Codex · 10 December 2026
 
-**Changed by the owner 11 December 2026:** any cap that touches the Killer is eliminated, on anyone's shot: the Killer hits it, it bumps into the Killer, or it is knocked into the Killer. A cap that never touches the Killer survives (Killer hits A, A hits B: B survives). A cap that touches the Killer and drops in the same shot is still out. Only a runner scoring on their own shot earns the title and one immediate bonus. A passive cap knocked in or a returning Killer exits beside the hole without earning a bonus.
+**Changed by the owner 11 December 2026:** any cap that touches the Killer is eliminated, on anyone's shot: the Killer hits it, it bumps into the Killer, or it is knocked into the Killer. A cap that never touches the Killer survives (Killer hits A, A hits B: B survives). A cap that touches the Killer and drops in the same shot is still out. Only a runner scoring on their own shot earns the title and one immediate bonus. A returning Killer exits beside the hole without earning a bonus. *(Knocked-in caps: changed 14 December 2026, see below.)*
 
 ## Courses: confirmed by the creator 11 December 2026
 The creator signed off the journey-course redesign (`docs/COURSE_DESIGN.md`) and answered these:
@@ -62,6 +62,16 @@ The creator signed off the journey-course redesign (`docs/COURSE_DESIGN.md`) and
 - **Courses are raised up:** going out of bounds is a drop off the edge. The out-of-bounds rule stays as it is.
 - **Water:** a cap that stops in water counts as falling out (own shot: +1 penalty shot) and goes back to where that
   shot started. *(Reading of the creator's words; check in the playtest.)*
+
+## Checkpoints and knocked-in caps: from the creator 14 December 2026
+- **Knocked into the hole = Killer.** A cap that another player's shot knocks into the hole becomes the Killer: it's
+  the shooter's blunder. The old Killer (if any) is a runner again. The new Killer exits beside the hole, gets no
+  bonus shot, and their clock (a full 30 s) runs on their own turns. If the shooter scores on the same shot, the
+  shooter takes the title instead. A cap that touched the Killer on that shot is out as usual.
+- **Checkpoints.** A course has checkpoints along both routes. A cap that falls off the course on its own shot goes
+  back to the last checkpoint it passed (the tee if none), plus the one penalty shot: "they should pay for being
+  clumsy". A cap knocked off by someone else or a hammer still goes back on the edge with no penalty. Leaving the
+  hole as the Killer, or being sent back to the tee, resets your checkpoint there.
 
 ## Still proposed: ask the creator
 - **The Killer on a long course:** the Killer starts at the launch spot by the hole and hunts back up the course;

@@ -856,3 +856,41 @@ Built from those notes: `scenes/courses/back_yard.tscn`, spec in `docs/M3_SPEC.m
   `course-puddle.png`, `course-hole.png`; logo `art/topcapgo-logo.png`.
 - Installed and launched The Back Yard on the iPhone 15 Pro on 14 December 2026 (build from commit c1e245d);
   waiting on the creator's playtest notes.
+
+## The Back Yard on iPhone · 14 December 2026 · creator's notes (relayed)
+
+- "It's starting to feel more like a game." Kiwi, watermelon, orange clear; the lemon hard to see. Wanted the fruit
+  slice raised up inside the cap.
+- Hammers: more of them (four). Pop-up posts and the opening and closing gates: liked.
+- Twigs weirdly placed, no purpose: every piece should be a hindrance or a launcher. Water an alright touch but out of
+  place. Everything should work towards the hole and the momentum of play.
+- Hole: should be like a crack in the floor, roughly round but not quite, eroded, so hitting the wrong part of the
+  edge at speed kicks you out. Not a trapezium.
+- Rocks working as launchers is cool, but they look round, so no one would guess you can jump them.
+- The Killer needs to show its timer going down. Becoming the Killer should switch the game into Killer mode.
+  Two routes are cool but may make runners hard for the Killer to reach: try it and see.
+- New: checkpoints. Fall off and go back, paying for being clumsy.
+- Rule fix: a cap pushed into the hole by someone else becomes the Killer (the pusher's blunder). Bug: pushing a cap
+  in showed "P2 exits" and the title went wrong.
+
+## The Back Yard, pass 2 · 14 December 2026 · Claude
+
+- Fruit slice thicker and domed, sitting higher in the cap; lemon a stronger yellow (`tests/results/cap-gallery.png`).
+- Four hammers on the wall (x 5.5, 11.5, 17.5, 23.5; periods 2.6–3.4 s). All branches and leaf patches removed. The
+  puddle moved from the side path to just behind the hole: overhit the hole and you're in the water (back, +1).
+- Hole is an eroded crack: 15-point uneven, roughly round outline with two dents. A medium shot through the middle
+  drops; one grazing the edge rolls on; very fast caps can be kicked out.
+- **Bug found and fixed:** caps sank 1.4 mm into the box floor but less into the hole's mesh, so the edge of the
+  hole area was a tiny step that stopped caps dead and threw them back (from some speeds, every time). The hole now
+  sits 1.5 mm lower (`seam_drop`). This may have been biting players on the green before.
+- Rocks are ramps: pale long slope with two painted yellow arrows, peak pushed to the back.
+- Checkpoints (yellow flag marks): halfway along the wall, past the yard gate, the yard exit, past the side-path door,
+  the corner, and two on the green. Fall off on your own shot: back to the last one you passed (tee if none), +1.
+- Knocked into the hole: that cap becomes the Killer (no bonus shot, full clock).
+- Killer mode: "KILLER MODE / P# is hunting!" banner, a red glow round the screen, a big "KILLER P# 0:23" clock under
+  the roster with a bar running down (says "waits" on other players' turns, flashes in the last 5 s), and a gold ring
+  that empties round the Killer's cap with the seconds above it.
+- The test bot (no timing of obstacles, random wait) now takes 14 shots on the short way (par 7): the hammers knock it
+  off often. Tell me if par should go up.
+- Godot 4.7.2 headless, `--fixed-fps 60`: shot_harness, course_harness, course_match, back_gate_match, input_smoke
+  all pass with no errors or warnings.

@@ -31,6 +31,15 @@ var _confirm_time := 0.0
 var _fade := ColorRect.new()
 var _clock := 0.0
 var _shown_seconds := -1
+## Killer mode: a banner when someone takes the title, a red glow round the screen while there's a Killer, and a
+## big clock under the roster with a bar that runs down (it only runs on the Killer's own turns).
+@export var killer_banner_seconds: float = 2.6
+@export var killer_glow_width: float = 46.0
+var _last_killer := -1
+var _banner_time := 0.0
+var _killer_full := 30.0
+var _killer_clock := Label.new()
+var _banner := Label.new()
 
 
 func _ready() -> void:
@@ -40,6 +49,10 @@ func _ready() -> void:
 	_label(_hint, 19)
 	_label(_toast, 30)
 	_toast.visible = false
+	_label(_killer_clock, 26)
+	_killer_clock.visible = false
+	_label(_banner, 56)
+	_banner.visible = false
 	_button(_map, "Map")
 	_button(_swap, "Light")
 	_button(_reset, "Restart")
@@ -93,6 +106,12 @@ func _layout() -> void:
 	_hint.position = Vector2(centre.x - 340, _area.end.y - 58)
 	_toast.size = Vector2(660, 76)
 	_toast.position = Vector2(centre.x - 330, _area.position.y + 88)
+	_killer_clock.size = Vector2(300, 52)
+	_killer_clock.position = Vector2(centre.x - 150, _area.position.y + 70)
+	if _toast.visible:
+		_toast.position.y += 60
+	_banner.size = Vector2(760, 150)
+	_banner.position = Vector2(centre.x - 380, centre.y - 120)
 
 
 func _panel(color: Color) -> StyleBoxFlat:
@@ -213,6 +232,7 @@ func set_controls(ready: bool, overview: bool = false) -> void:
 func announce(message: String) -> void:
 	_toast.text = message
 	_toast.visible = not message.is_empty()
+	_toast.position.y = _area.position.y + (148 if _rules != null and _rules.killer >= 0 else 88)
 
 
 func fade(alpha: float) -> void:
@@ -221,6 +241,7 @@ func fade(alpha: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_update_killer_mode(delta)
 	if _rules != null and _rules.killer >= 0 and ceili(_rules.killer_time) != _shown_seconds:
 		update_turn()
 	if _confirm_time > 0:
@@ -230,9 +251,53 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _update_killer_mode(delta: float) -> void:
+	if _rules == null:
+		return
+	var killer := _rules.killer
+	if killer != _last_killer:
+		_last_killer = killer
+		_killer_full = _rules.settings.killer_seconds
+		if killer >= 0:
+			_banner_time = killer_banner_seconds
+			_banner.text = "KILLER MODE\nP%d is hunting!" % (killer + 1)
+			_banner.add_theme_color_override("font_color", RED)
+	if killer >= 0:
+		_killer_full = maxf(_killer_full, _rules.killer_time)
+	_banner_time = maxf(_banner_time - delta, 0.0)
+	_banner.visible = _banner_time > 0.0 and _rules.winner() < 0
+	_banner.modulate.a = clampf(_banner_time / 0.4, 0.0, 1.0)
+	_banner.scale = Vector2.ONE * (1.0 + 0.25 * clampf((_banner_time - killer_banner_seconds + 0.25) / 0.25, 0.0, 1.0))
+	_banner.pivot_offset = _banner.size * 0.5
+	_killer_clock.visible = killer >= 0 and _rules.winner() < 0
+	if _killer_clock.visible:
+		var t := _rules.killer_time
+		var running := _rules.active == killer
+		_killer_clock.text = "KILLER P%d   %d:%02d%s" % [killer + 1, int(ceil(t)) / 60, int(ceil(t)) % 60, "" if running else "   (waits)"]
+		var warn := t <= _rules.settings.killer_warning_seconds
+		var flash := warn and int(_clock * 4.0) % 2 == 0
+		_killer_clock.add_theme_stylebox_override("normal", _panel(RED if flash else INK))
+		_killer_clock.add_theme_color_override("font_color", PAPER if flash else RED)
+
+
 func _draw() -> void:
 	if _rules == null:
 		return
+	if _rules.killer >= 0 and _rules.winner() < 0:
+		# Killer mode: a red glow round the edge of the screen, and the clock's bar running down under it.
+		var full := Rect2(Vector2.ZERO, size)
+		var pulse := 0.5 + 0.5 * sin(_clock * 3.0)
+		for k in 6:
+			var w := killer_glow_width * (1.0 - k / 6.0)
+			var c := Color(RED, (0.025 + 0.025 * pulse) * (1.0 + k * 0.15))
+			draw_rect(Rect2(full.position, Vector2(full.size.x, w)), c)
+			draw_rect(Rect2(Vector2(0, full.end.y - w), Vector2(full.size.x, w)), c)
+			draw_rect(Rect2(full.position, Vector2(w, full.size.y)), c)
+			draw_rect(Rect2(Vector2(full.end.x - w, 0), Vector2(w, full.size.y)), c)
+		var bar := Rect2(_killer_clock.position + Vector2(10, _killer_clock.size.y + 4), Vector2(_killer_clock.size.x - 20, 8))
+		draw_rect(bar, INK)
+		var left := clampf(_rules.killer_time / maxf(_killer_full, 0.01), 0.0, 1.0)
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), RED)
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
@@ -247,6 +312,14 @@ func _draw() -> void:
 		if i == _rules.killer and not _rules.killer_blink_off(_clock):
 			draw_arc(p, radius + 4, 0, TAU, 48, INK, 5, true)
 			draw_arc(p, radius + 4, 0, TAU, 48, RED, 3, true)
+		if i == _rules.killer:
+			# The time left as a ring that empties, and the seconds above the cap.
+			var left := clampf(_rules.killer_time / maxf(_killer_full, 0.01), 0.0, 1.0)
+			draw_arc(p, radius + 11, -PI * 0.5, -PI * 0.5 + TAU * left, 48, INK, 7, true)
+			draw_arc(p, radius + 11, -PI * 0.5, -PI * 0.5 + TAU * left, 48, GOLD, 4, true)
+			var tag := p - Vector2(0, radius + 34)
+			draw_circle(tag, 19, INK, true, -1, true)
+			draw_string(ThemeDB.fallback_font, tag + Vector2(-19, 7), str(ceili(_rules.killer_time)), HORIZONTAL_ALIGNMENT_CENTER, 38, 20, RED)
 		var badge := p + Vector2(0, radius + 24)
 		if badge.y > _area.end.y - 70:
 			badge.y = p.y - radius - 24
