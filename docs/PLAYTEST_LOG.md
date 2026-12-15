@@ -917,3 +917,28 @@ The scripted light cap got to the hole in **seven** counted shots with the other
 **Release check.** A trial scene-only export missed script dependencies. Returned to all resources, excluded generated builds and checked the pack separately. The final pack loaded headless for 180 frames outside the source tree. Xcode built an unsigned arm64 Release app for generic iOS. The embedded TOPCAPGO.pck SHA-256 matched the exported pack, f6fffa5aad36a28ff3176514260c79eb81eaaed2cb68a5c96255d7c5ff2f53db. The local Xcode project is in build/market-day-release. Generated builds are ignored by Git.
 
 **Limitations.** Godot reported a macOS certificate lookup error in the sandbox and a missing boot splash fullsize property on export. Xcode logged simulator service warnings. No script failures in the six suites or final pack check. No signing, device installation, on-phone test, simulator play, upload or external testers for this revision. Check the splash, icon, audio, thermal performance, touch and real match pacing on hardware. Build number availability has not been checked against App Store Connect.
+
+## Market Day merged into the main copy · 15 December 2026 · Claude
+
+The ChatGPT/Codex copy (`~/Documents/ChatGPT/Topcapgo(sqobhingo)/TOPCAPGO`, branch `codex/fruit-yard-v1`) was merged
+into `main` here at the creator's request: a clean fast-forward from b3ee8f4 to 5b63811, no conflicts. In plain words,
+that build adds:
+
+- **Market Day:** the market route of the Back Yard became a fruit market, with eight crates to hide behind (they block
+  direct shots), the three rocks kept as risky hops, and two **crossings** between the wall and the market (Lime, early;
+  Mango, late), so the Killer can reach runners on either route.
+- **Shared tee:** everyone launches from the same citrus stamp; waiting caps sit on a rack and can't be hit. If a rival
+  is on the stamp you get the nearest free spot. Every cap starts light.
+- **Rematch rotates** who goes first. Restart mid-match keeps the opener.
+- **Checkpoints:** five more, twelve in all. A fall before the first flag sends you back to your launch point.
+- **Camera** can suggest a route for a runner (never steers a moving shot). The Killer clock also runs while the
+  Killer looks at the map.
+- **Citrus app icon.** Generated builds are left out of the game pack.
+- New docs: `docs/MARKET_DAY.md` (design and test plan), new rules section in `docs/GAME_RULES.md`. New tests:
+  `tests/market_routes.tscn` and `tests/market_preview.tscn` (screenshots).
+
+Checks after the merge, Godot 4.7.2 headless `--fixed-fps 60`: shot_harness, course_harness, course_match,
+back_gate_match, input_smoke and market_routes all pass. The Codex build was signed with the same Apple Development
+certificate and team as earlier installs and installed on the iPhone 15 Pro on 15 December; the phone then said the
+developer was untrusted (fix on the phone: Settings → General → VPN & Device Management → the Apple Development
+profile → Trust). Not yet played on the phone.
