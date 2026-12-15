@@ -895,3 +895,25 @@ Built from those notes: `scenes/courses/back_yard.tscn`, spec in `docs/M3_SPEC.m
 - Godot 4.7.2 headless, `--fixed-fps 60`: shot_harness, course_harness, course_match, back_gate_match, input_smoke
   all pass with no errors or warnings.
 - Pass 2 installed and launched on the iPhone 15 Pro on 15 December 2026 (build from commit f564c6a); waiting on the creator's notes.
+
+## Market Day · 15 December 2026 · local candidate 0.1 (2)
+
+Based on b3ee8f4 with the 14 December rules. Implementation commits f631650, d5a95c7 and 274f105.
+See [the design review and test plan](MARKET_DAY.md) for the decisions, references and reproduction steps.
+
+| Suite | Result on Godot 4.7.2, fixed 60 fps |
+| --- | --- |
+| shot_harness | Pass. Prior cap, collision and hole checks retained. |
+| input_smoke | Pass. Automated input only. |
+| back_gate_match | Pass. Earlier arena and shared rules. |
+| course_harness | Pass. No holes in 1,440 sampled shots. 594 off course. Both opening routes reachable. Twelve wall drops and returns, both weights. Doors, posts, hammers and seam tests passed. Four of 18 fast shots landed behind the rock. |
+| market_routes | Pass. Five straight legs each way using actual light-cap impulses. Ten stops within 0.28 units of the intended point. A straight shot hit the crate. Camera checks chose the opening around the crate and the approach to Lime. |
+| course_match | Pass. Four live openings, occupied stamp, all four rematch positions, checkpoint and water penalties, hammer recovery. The same impulse protected P2 behind the stall and tagged P2 one unit to the side. Time paused for the runner. Extra time, bonus and expiry to the shared tee passed. |
+
+The scripted light cap got to the hole in **seven** counted shots with the other three caps parked. The harness and obstacle timing changed from the previous run. This is a feasibility check, not a measured improvement, a player average or a reason to change par. The first runner and Killer chase positions were staged to isolate the sightline.
+
+**Visual review.** Apple M1, Metal Mobile, 1280 × 720. The [opening](../tests/results/market-opening.png), [map](../tests/results/market-map.png), [staged hunt](../tests/results/market-hunt.png) and [staged green](../tests/results/market-green.png) show the first art pass. After capture, darkened the ground, corrected instance colours, cropped the roster fruit to circles, moved bench slots up, moved names off the bridges and trimmed a rough patch at the edge. Saw the revised opening running in Godot. Kept the live game undisturbed. Run F6 on the preview scene to refresh all four images.
+
+**Release check.** A trial scene-only export missed script dependencies. Returned to all resources, excluded generated builds and checked the pack separately. The final pack loaded headless for 180 frames outside the source tree. Xcode built an unsigned arm64 Release app for generic iOS. The embedded TOPCAPGO.pck SHA-256 matched the exported pack, f6fffa5aad36a28ff3176514260c79eb81eaaed2cb68a5c96255d7c5ff2f53db. The local Xcode project is in build/market-day-release. Generated builds are ignored by Git.
+
+**Limitations.** Godot reported a macOS certificate lookup error in the sandbox and a missing boot splash fullsize property on export. Xcode logged simulator service warnings. No script failures in the six suites or final pack check. No signing, device installation, on-phone test, simulator play, upload or external testers for this revision. Check the splash, icon, audio, thermal performance, touch and real match pacing on hardware. Build number availability has not been checked against App Store Connect.

@@ -1,8 +1,7 @@
 # TOPCAPGO — course design (golf-style journeys)
 
-> **Status: the first course is now "The Back Yard" (built 13 December 2026, waiting on the creator's playtest).**
-> The section on Back Yard to School Gate is kept below as history. Where this doc says "proposed", it is a default
-> for the creator to confirm or change, not a confirmed rule.
+> **15 December 2026** · [Market Day](MARKET_DAY.md) is the playable revision of The Back Yard.
+> Earlier designs below record the decisions that led here.
 
 ## What the creator said about Back Yard to School Gate (13 December 2026)
 - Too long: "cut it by half... after they turn, cut it there."

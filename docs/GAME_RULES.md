@@ -76,3 +76,12 @@ The creator signed off the journey-course redesign (`docs/COURSE_DESIGN.md`) and
 ## Still proposed: ask the creator
 - **The Killer on a long course:** the Killer starts at the launch spot by the hole and hunts back up the course;
   runners keep racing for the hole to take the Killer role. Measure match length in playtests before any rule change.
+
+## Market Day playtest defaults · 15 December 2026
+
+These are implementation choices for the shared start. The 13 and 14 December decisions above still govern the hunt.
+
+- Everyone starts light. Each player launches from the same stamp on their first turn. Waiting caps sit outside collision on the rack. If a rival occupies the stamp, use the nearest legal clear spot without moving the rival.
+- Finishing a match and choosing Rematch moves the opener on by one seat. Restart during a match retains the opener. A fresh app session opens with P1.
+- The expired Killer returns to the shared mark or a nearby free spot. A fall before the first flag returns a player to their own launch point. Knocked caps still return near the edge.
+- The camera can suggest a route to a runner. It never steers a moving shot. The existing clock runs while the Killer aims, inspects the map or shoots.

@@ -1,22 +1,21 @@
 # TOPCAPGO
 
-**Current game: "The Back Yard", the first journey course (M3, December 2026).**
-Four-player landscape pass-and-play on a short course raised up on blocks, so going off the edge is a fall. From the
-back step (tee) you choose: the short way along the thin wall, where two hammers swing across, or the long way through
-a sliding gate, across the yard between pop-up posts and rocks, through a second sliding door and past the puddle to
-the green. The hole under the tree is a trapezium with nothing round it. Par 7. Open `project.godot` and press F5;
-the main scene is `scenes/course_match.tscn`. Logo: `art/topcapgo-logo.png`.
+**Market Day · four players sharing one phone · par 7**
 
-- Drag to aim (a short pointer shows the direction), pinch to zoom, pull the left meter down to shoot.
-  Map shows the whole course. Cap swaps light/heavy. Each cap has a fruit slice in it.
-- Off the course on your own shot: back to the edge where you left, **plus one penalty shot**. Knocked off by
-  someone else or a hammer: back on, no penalty. Stop in the puddle: back to where that shot started, plus one.
-- Reach the hole for the Killer title and an extra shot. The Killer has 30 seconds (their own turns), +20 s and an
-  extra shot for each kill; the red halo blinks near the end, then they go back to the tee as a runner. Any cap
-  that touches the Killer is out. Last cap wins.
+Open `project.godot` with Godot 4.7.2 and press **F5**. The main scene is
+`scenes/course_match.tscn`. See the [design review, evidence and playtest plan](docs/MARKET_DAY.md).
 
-Back Gate Bend (`scenes/back_gate_match.tscn`, Codex, 10 December) and the Concrete Alley solo scene still work and
-keep their tests.
+1. Each player launches from the lemon stamp. Drag the course to aim, pinch to zoom, pull the meter down
+   on the left and release. A tiny pull cancels. Use **Cap** to switch weight in place and **Map** to scout.
+2. Take the narrow wall through four hammers or turn right into the market. Switch routes at Lime or Mango.
+   Yellow flags save progress. A bad fall costs an extra shot and returns you to the last flag. A knock off
+   the edge returns you nearby for free. Stop in water on your shot and you go back to its start with a penalty.
+3. Sink your own shot for the Killer title and another shot. Push someone else in and they can take the title
+   without the bonus. Touch the Killer during any shot and you're out. The Killer has 30 seconds of their own
+   turns, gains 20 seconds per tag and shoots again after a tag on their turn. At zero they return to the tee.
+   The last cap wins. Rematch rotates the first player.
+
+The original Back Gate Bend, Concrete Alley and longer School Gate scenes remain in the project.
 
 ## Versions
 - Godot **4.7.2.stable.official.ed1daf0bf** (Mobile renderer). On this Mac the binary is
@@ -51,6 +50,10 @@ but this scale keeps the physics stable and the cap readable). Gravity is Godot'
    The readout shows the run: shots, near misses on the lip and outs.
 
 ## Tests
+
+For the current course, run `tests/course_match.tscn`, `tests/course_harness.tscn` and `tests/market_routes.tscn`.
+The [full test sequence](docs/MARKET_DAY.md#reproduce-the-checks) also covers the controls and older scenes.
+
 ```bash
 # Parse/import everything (should print no errors)
 $GODOT --headless --path . --import
@@ -99,6 +102,9 @@ Everything you'd tweak by feel lives in resources or exported variables, editabl
 After changing a cap or flick value, rerun the harness. Check 5 needs light and heavy at least 15 % apart.
 
 ## Run on your iPhone
+
+For the unsigned release check see [Market Day](docs/MARKET_DAY.md#reproduce-the-checks). The instructions below are for a separate, signed development install.
+
 The project has an iOS export preset (`export_presets.cfg`: team `75U44C6T4U`, bundle `com.topcapgo.sqobhingo`,
 exports an Xcode project). Quick path from the command line, with the phone unlocked:
 ```bash
