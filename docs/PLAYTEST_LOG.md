@@ -894,3 +894,4 @@ Built from those notes: `scenes/courses/back_yard.tscn`, spec in `docs/M3_SPEC.m
   off often. Tell me if par should go up.
 - Godot 4.7.2 headless, `--fixed-fps 60`: shot_harness, course_harness, course_match, back_gate_match, input_smoke
   all pass with no errors or warnings.
+- Pass 2 installed and launched on the iPhone 15 Pro on 15 December 2026 (build from commit f564c6a); waiting on the creator's notes.
