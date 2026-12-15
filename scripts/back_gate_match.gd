@@ -34,6 +34,8 @@ var _places: Array[String] = ["", "", "", ""]
 var course: Course
 ## The Killer's clock hit zero during their shot; it's settled when the shot ends (a kill can still add time).
 var _killer_out_of_time := false
+var _opener := 0
+var _waiting: Array[bool] = [false, false, false, false]
 
 
 func _ready() -> void:
@@ -69,7 +71,10 @@ func _resize_map() -> void:
 
 func new_round() -> void:
 	flick.cancel()
+	if course != null and course.shared_tee and rules.winner() >= 0:
+		_opener = (_opener + 1) % caps.size()
 	rules = RoundRules.new(match_rules)
+	rules.active = _opener
 	_killer_out_of_time = false
 	_eliminated.clear()
 	for i in caps.size():
@@ -83,11 +88,37 @@ func new_round() -> void:
 		if course != null:
 			course.forget(cap)
 			course.set_checkpoint(cap, cap.global_position)
+		_waiting[i] = course != null and course.shared_tee
+		if _waiting[i]:
+			cap.freeze = true
+			cap.collision_layer = 0
+			cap.collision_mask = 0
+	_launch_next()
 	_places = ["", "", "", ""]
 	hud.bind(rules, caps, yard.hole, course)
 	_focus_player()
 	_begin_aim()
 
+
+## Waiting fruit stays on the rack until its owner's first turn. Never move a rival
+## to clear the dot. An occupied dot uses the closest free position on the stoep.
+func _launch_next() -> void:
+	var i := rules.active
+	if not _waiting[i]: return
+	_waiting[i] = false
+	var cap := caps[i]
+	var point: Vector3 = course.get_node("Launch").global_position
+	for other in caps.size():
+		if other == i or _waiting[other] or not rules.alive[other]: continue
+		var d := caps[other].global_position - point
+		if Vector2(d.x,d.z).length() < cap.radius + caps[other].radius + yard.edge_padding:
+			point = course.nearest_legal_edge_point(point, cap.radius, cap.height, [cap.get_rid()])
+			break
+	cap.freeze = false
+	cap.collision_layer = 2
+	cap.collision_mask = 3
+	cap.reset_to(point)
+	course.set_checkpoint(cap, point)
 
 func _set_type(index: int, kind: CapType) -> void:
 	caps[index].cap_type = kind
@@ -149,6 +180,13 @@ func _focus_player() -> void:
 
 func _target(pos: Vector3) -> Vector3:
 	if rules.active == rules.killer:
+		if course != null and course.paths != null:
+			var targets: Array[Vector3] = []
+			for i in caps.size():
+				if rules.alive[i] and i != rules.active and not _waiting[i]:
+					targets.append(caps[i].global_position)
+			if not targets.is_empty():
+				return course.paths.chase(pos, targets)
 		var nearest := INF
 		var target := Vector3.ZERO
 		for i in caps.size():
@@ -253,7 +291,7 @@ func _track_motion(delta: float) -> void:
 		var cap := caps[i]
 		if yard.hole.is_captured(cap) and not _captured.has(i):
 			_captured.append(i)
-		if course != null:
+		if course != null and not _waiting[i]:
 			course.track(cap)
 		if yard.has_fallen(cap):
 			continue
@@ -403,6 +441,7 @@ func _handoff() -> void:
 	for i in _eliminated:
 		caps[i].visible = false
 	_eliminated.clear()
+	_launch_next()
 	_focus_player()
 	if rules.winner() >= 0:
 		phase = Phase.WON

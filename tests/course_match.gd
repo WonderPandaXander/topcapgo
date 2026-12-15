@@ -43,6 +43,7 @@ func _ready() -> void:
 	await _ticks(3)
 
 	# A real shot from the tee through the HUD's power meter.
+	var launch := caps[0].global_position
 	var press := hud.meter.position + Vector2(40, 20)
 	var touch := InputEventScreenTouch.new()
 	touch.position = press
@@ -60,8 +61,20 @@ func _ready() -> void:
 	_check(game.phase == Match.Phase.MOVING, "meter shot starts")
 	await _wait_turn()
 	_check(rules.active == 1 and rules.shots[0] == 1, "P2 follows P1")
-	_check(caps[0].global_position.distance_to(course.starts[0].global_position) > 0.5, "the meter shot moved P1's cap")
+	_check(caps[0].global_position.distance_to(launch) > 0.5, "the meter shot moved P1's cap")
 
+	# Take all four turns with real collisions, clearing the common launch mark each time.
+	for i in range(1, 4):
+		_check(rules.active == i and caps[i].global_position.distance_to(launch) < 0.02, "P%d gets the same launch mark" % (i+1))
+		await _shoot(Vector3.RIGHT.rotated(Vector3.UP, PI * i / 2.0) * 2.7)
+	_check(rules.active == 0 and not game._waiting.has(true), "one complete opening rotation")
+	game.new_round()
+	rules = game.rules
+	# Bring the other three into play for independent recovery tests.
+	for i in range(1,4):
+		rules.active = i
+		game._launch_next()
+		_place(caps[i],course.starts[i].global_position)
 	# Off the wall on your own shot: a real drop, then back to the last checkpoint passed, plus a penalty shot.
 	rules.active = 1
 	_place(caps[1], Vector3(15.3, 0, 0))  # on the wall's checkpoint
@@ -80,7 +93,7 @@ func _ready() -> void:
 	rules.active = 0
 	course.forget(caps[0])
 	course.set_checkpoint(caps[0], course.starts[0].global_position)
-	_place(caps[0], Vector3(7.5, 0, 0))
+	_place(caps[0], Vector3(6.95, 0, 0))
 	game._focus_player()
 	await _shoot(Vector3(0, 0, -1) * 3.0)
 	_check(course.place_at(caps[0].global_position) == "The back step" and rules.penalties[0] == 1, "no checkpoint yet: back on the tee, +1 (%s)" % caps[0].global_position)
@@ -88,8 +101,8 @@ func _ready() -> void:
 
 	# A cap knocked off by someone else's shot goes back without a penalty.
 	rules.active = 2
-	_place(caps[2], Vector3(16, 0, -0.32))
-	_place(caps[3], Vector3(16, 0, 0.26))
+	_place(caps[2], Vector3(16.4, 0, -0.32))
+	_place(caps[3], Vector3(16.4, 0, 0.26))
 	game._focus_player()
 	var before := rules.shots[3]
 	await _shoot(Vector3(0, 0, 1) * 2.5)
@@ -167,6 +180,7 @@ func _bot(index: int) -> int:
 	for i in caps.size():
 		if i != index:
 			# Parked: still in the match, but frozen and out of the bot's way.
+			game._waiting[i] = false
 			caps[i].reset_to(Vector3(-5.5, 0, -3.4 + 0.7 * i))
 			caps[i].freeze = true
 			caps[i].collision_layer = 0

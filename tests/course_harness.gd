@@ -32,7 +32,7 @@ func _ready() -> void:
 
 	# C1: no hole in one from the tee, the yard or the side path.
 	var shots: Array[Dictionary] = []
-	var froms: Array[Vector3] = [course.starts[0].global_position, course.starts[3].global_position, Vector3(8, 0, 12), Vector3(16, 0, 12), Vector3(24, 0, 0)]
+	var froms: Array[Vector3] = [course.get_node("Launch").global_position, Vector3(-2.5,0,0.55), Vector3(8, 0, 12), Vector3(16, 0, 12), Vector3(24, 0, 0)]
 	for p in froms:
 		for a in 72:
 			for kind in [LIGHT, HEAVY]:
@@ -45,7 +45,7 @@ func _ready() -> void:
 
 	# C2: from the tee, some shots end on the wall and some get through the yard gate.
 	shots = []
-	for s in course.starts:
+	for s in [course.get_node("Launch")]:
 		for a in range(-20, 21, 2):
 			for power in [3.0, 5.0, 8.0]:
 				shots.append(_shot(s.global_position, float(a), power, LIGHT))
@@ -94,10 +94,10 @@ func _ready() -> void:
 
 	# C5: off the wall. Shots sideways off the wall between and away from the hammers.
 	shots = []
-	for x in [4.0, 7.5, 14.0, 16.0, 25.0, 27.5]:
+	for x in [4.0, 7.5, 13.5, 16.0, 21.0, 28.5]:
 		for kind in [LIGHT, HEAVY]:
 			shots.append(_shot(Vector3(x, 0, 0.0), 90.0 if int(x) % 2 == 0 else 270.0, 3.0, kind))
-	await _run(shots, 360)
+	await _run(shots, 360, false, true)
 	var ok5 := true
 	var dropped := 0
 	for j in shots:
@@ -123,12 +123,12 @@ func _ready() -> void:
 	# C6: moving obstacles.
 	var door: Mover = course.get_node("GateDoor")
 	await _wait_door(door, false)
-	shots = [_shot(Vector3(-3, 0, 4.4), 90.0, 3.0, LIGHT)]
+	shots = [_shot(Vector3(-2.5, 0, 4.4), 90.0, 3.0, LIGHT)]
 	await _run(shots)
 	print("   shut door: cap ended at z %.2f" % shots[0].end.z)
 	_check(shots[0].end.z < 5.5, "C6 a shut door stops a cap")
 	await _wait_door(door, true)
-	shots = [_shot(Vector3(-3, 0, 4.4), 90.0, 4.0, LIGHT)]
+	shots = [_shot(Vector3(-2.5, 0, 4.4), 90.0, 4.0, LIGHT)]
 	await _run(shots)
 	print("   open door: cap ended at z %.2f" % shots[0].end.z)
 	_check(shots[0].end.z > 6.2, "C6 an open door lets a cap through")
@@ -213,7 +213,7 @@ func _make_cap(at: Vector3, kind: CapType) -> CapPhysics:
 
 
 ## Fire every shot at once (each its own cap) and wait until all have settled (or fallen).
-func _run(shots: Array, max_ticks: int = 1300, keep_peak: bool = false) -> void:
+func _run(shots: Array, max_ticks: int = 1300, keep_peak: bool = false, track_exit: bool = false) -> void:
 	for j in shots:
 		j["cap"] = _make_cap(j.start, j.kind)
 		j["captured"] = false
@@ -232,6 +232,7 @@ func _run(shots: Array, max_ticks: int = 1300, keep_peak: bool = false) -> void:
 				j.captured = true
 			if not course.is_out(cap):
 				j.last_in = cap.global_position
+				if track_exit: course.track(cap)
 			j.peak = maxf(j.peak, cap.global_position.y - cap.rest_height())
 			if cap.is_shooting and not course.has_fallen(cap):
 				moving = true

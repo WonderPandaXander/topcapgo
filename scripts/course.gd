@@ -15,6 +15,9 @@ extends Yard
 ## in one body), so a cap that goes over the edge really drops. Also: Mover (doors, pop-up posts, hammers that move
 ## all the time), Rock (hide behind it, or hop over it at speed), and more than one route ("Route", "RouteShort"...).
 
+@export var shared_tee := false
+var paths: RefCounted
+
 @export var course_name: String = "Course"
 @export var par: int = 15
 ## Penalty shots for sending your own cap off the course on your own shot (creator, 2026-12-11).
@@ -114,6 +117,8 @@ func _build() -> void:
 	for h in hazards:
 		h.build(build_visuals, patch_priority + 1)
 	_build_route()
+	if shared_tee:
+		paths = preload("res://scripts/market_paths.gd").new(self)
 	if build_visuals:
 		for s in starts:
 			s.build_visual()
@@ -328,7 +333,7 @@ func _project_on_route(world_point: Vector3) -> Vector3:
 			var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
 			var q := a + ab * t
 			var d := p.distance_to(q)
-			if d <= best.x + 0.01:
+			if d < best.x - 0.01 or (d <= best.x + 0.01 and q.distance_to(b) + left[i + 1] <= best.y):
 				best = Vector3(d, q.distance_to(b) + left[i + 1], k)
 	return best
 
@@ -341,6 +346,9 @@ func _build_route() -> void:
 		if child.name.begins_with("Route"):
 			names.append(child.name)
 	names.sort()
+	if names.has("RouteShort"):
+		names.erase("RouteShort")
+		names.push_front("RouteShort")
 	names.erase("Route")
 	names.push_front("Route")
 	for n in names:
