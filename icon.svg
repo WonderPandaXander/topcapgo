@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="124" height="124" x="2" y="2" fill="#363d52" stroke="#212532" stroke-width="4" rx="14"/><g fill="#fff" transform="translate(12.322 12.322)scale(.101)"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14l4 67 132 10 8-61q2-11 15-15h162q13 4 15 15l8 61 132-10 4-67q3-13 15-14l152-14V427q30-39 56-81-35-59-83-108-43 20-82 47-40-37-88-64 7-51 8-102-59-28-123-42-26 43-46 89-49-7-98 0-20-46-46-89-64 14-123 42 1 51 8 102-48 27-88 64-39-27-82-47-48 49-83 108 26 42 56 81zm0 33v39c0 276 813 276 814 0v-39l-134 12-5 69q-2 10-14 13l-162 11q-12 0-16-11l-10-65H446l-10 65q-4 11-16 11l-162-11q-12-3-14-13l-5-69z"/><path d="M483 600c0 34 58 34 58 0v-86c0-34-58-34-58 0z"/><circle cx="725" cy="526" r="90"/><circle cx="299" cy="526" r="90"/></g><g fill="#414042" transform="translate(12.322 12.322)scale(.101)"><circle cx="307" cy="532" r="60"/><circle cx="717" cy="532" r="60"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#11363d"/>
+<path d="M 0 960 L 1024 482 V1024 H0Z" fill="#0c5353"/>
+<polygon points="924 474 924 550 892 562 920 582 900 655 866 659 888 685 850 751 816 745 830 777 777 830 745 816 751 850 685 888 659 866 655 900 582 920 562 892 550 924 474 924 462 892 442 920 369 900 365 866 339 888 273 850 279 816 247 830 194 777 208 745 174 751 136 685 158 659 124 655 104 582 132 562 100 550 100 474 132 462 104 442 124 369 158 365 136 339 174 273 208 279 194 247 247 194 279 208 273 174 339 136 365 158 369 124 442 104 462 132 474 100 550 100 562 132 582 104 655 124 659 158 685 136 751 174 745 208 777 194 830 247 816 279 850 273 888 339 866 365 900 369 920 442 892 462" fill="#091e32" transform="translate(0 38)"/>
+<polygon points="924 474 924 550 892 562 920 582 900 655 866 659 888 685 850 751 816 745 830 777 777 830 745 816 751 850 685 888 659 866 655 900 582 920 562 892 550 924 474 924 462 892 442 920 369 900 365 866 339 888 273 850 279 816 247 830 194 777 208 745 174 751 136 685 158 659 124 655 104 582 132 562 100 550 100 474 132 462 104 442 124 369 158 365 136 339 174 273 208 279 194 247 247 194 279 208 273 174 339 136 365 158 369 124 442 104 462 132 474 100 550 100 562 132 582 104 655 124 659 158 685 136 751 174 745 208 777 194 830 247 816 279 850 273 888 339 866 365 900 369 920 442 892 462" fill="#ff6944" stroke="#ff9854" stroke-width="14"/>
+<circle cx="512" cy="512" r="351" fill="#112d36" stroke="#f64d32" stroke-width="16"/>
+<circle cx="512" cy="512" r="292" fill="#fff2be" stroke="#ffe34a" stroke-width="36"/>
+<path d="M 554 503 L 757 460 A251 251 0 0 1 740 617 L 551 530 Z" fill="#ffb522" stroke="#fff2be" stroke-width="9" stroke-linejoin="round"/>
+<path d="M 550 532 L 734 630 A251 251 0 0 1 620 739 L 530 551 Z" fill="#ffcc25" stroke="#fff2be" stroke-width="9" stroke-linejoin="round"/>
+<path d="M 528 552 L 606 745 A251 251 0 0 1 449 755 L 501 554 Z" fill="#ff9718" stroke="#fff2be" stroke-width="9" stroke-linejoin="round"/>
+<path d="M 499 553 L 435 751 A251 251 0 0 1 307 657 L 477 537 Z" fill="#ffb522" stroke="#fff2be" stroke-width="9" stroke-linejoin="round"/>
+<path d="M 476 535 L 299 645 A251 251 0 0 1 262 492 L 469 509 Z" fill="#ffcc25" stroke="#fff2be" stroke-width="9" stroke-linejoin="round"/>
+<path d="M 469 506 L 263 477 A251 251 0 0 1 333 336 L 481 482 Z" fill="#ff9718" stroke="#fff2be" stroke-width="9" stroke-linejoin="round"/>
+<path d="M 483 480 L 344 326 A251 251 0 0 1 489 262 L 508 469 Z" fill="#ffb522" stroke="#fff2be" stroke-width="9" stroke-linejoin="round"/>
+<path d="M 510 469 L 503 261 A251 251 0 0 1 655 305 L 536 477 Z" fill="#ffcc25" stroke="#fff2be" stroke-width="9" stroke-linejoin="round"/>
+<path d="M 538 478 L 666 314 A251 251 0 0 1 754 446 L 553 501 Z" fill="#ff9718" stroke="#fff2be" stroke-width="9" stroke-linejoin="round"/>
+<path d="M736 316 Q694 145 927 138 Q920 354 736 316Z" fill="#53de9a" stroke="#11363d" stroke-width="19"/>
+<path d="M736 316 L852 214" stroke="#11363d" stroke-width="18" stroke-linecap="round"/>
+</svg>
