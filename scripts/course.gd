@@ -15,6 +15,8 @@ extends Yard
 ## in one body), so a cap that goes over the edge really drops. Also: Mover (doors, pop-up posts, hammers that move
 ## all the time), Rock (hide behind it, or hop over it at speed), and more than one route ("Route", "RouteShort"...).
 
+signal checkpoint_reached(cap: CapPhysics)
+
 @export var shared_tee := false
 var paths: RefCounted
 
@@ -130,6 +132,10 @@ func _build() -> void:
 		if hole != null:
 			_build_hole_surround()
 			_build_flag()
+		if shared_tee:
+			var market := preload("res://scripts/market_art.gd").new()
+			add_child(market)
+			market.build(self)
 
 
 ## The in-bounds piece under a course-local XZ point, else an out-of-bounds piece (a gutter), else null.
@@ -211,8 +217,9 @@ func track(cap: CapPhysics) -> void:
 	if not is_out(cap):
 		_last_in[cap.get_instance_id()] = cap.global_position
 		for c in checkpoints:
-			if c.covers(cap.global_position):
+			if c.covers(cap.global_position) and _reached.get(cap.get_instance_id()) != c.global_position:
 				_reached[cap.get_instance_id()] = c.global_position
+				checkpoint_reached.emit(cap)
 
 
 ## Remember a spot as the cap's checkpoint (its tee at the start, the hole side when it leaves the hole).

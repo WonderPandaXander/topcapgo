@@ -18,6 +18,9 @@ static func texture(fruit: Fruit) -> ImageTexture:
 	for yy in SIZE:
 		for xx in SIZE:
 			var p := (Vector2(xx, yy) + Vector2(0.5, 0.5)) / SIZE * 2.0 - Vector2.ONE
+			if p.length_squared() > 1.0:
+				img.set_pixel(xx, yy, Color.TRANSPARENT)
+				continue
 			var c := _paint(fruit, p.length(), atan2(p.y, p.x), p, seeds)
 			# A little juicy speckle.
 			c = c.lightened(rng.randf() * 0.06) if rng.randf() < 0.5 else c.darkened(rng.randf() * 0.05)

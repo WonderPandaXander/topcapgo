@@ -15,7 +15,7 @@ background_mode = 1
 background_color = Color(0.12, 0.23, 0.24, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.78, 0.8, 0.86, 1)
-ambient_light_energy = 0.55
+ambient_light_energy = 0.78
 tonemap_mode = 2
 
 [node name="CourseMatch" type="Node3D"]
@@ -27,10 +27,11 @@ environment = SubResource("Environment_main")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866025, -0.409576, 0.286788, 0, 0.573576, 0.819152, -0.5, -0.709406, 0.496732, 0, 10, 0)
-light_energy = 1.1
+light_energy = 1.05
+light_color = Color(1, 0.91, 0.8, 1)
 shadow_enabled = true
 shadow_blur = 1.5
-directional_shadow_mode = 0
+directional_shadow_mode = 1
 directional_shadow_max_distance = 45.0
 
 [node name="Yard" parent="." instance=ExtResource("2_yard")]
@@ -50,8 +51,10 @@ position = Vector3(-4.5, 0.04, 2.25)
 [node name="Camera" type="Camera3D" parent="."]
 current = true
 script = ExtResource("4_cam")
-start_zoom = 0.60
-close_pitch_deg = 30.0
+start_zoom = 0.59
+look_ahead_close = 0.65
+look_ahead_far = 2.28
+close_pitch_deg = 26.0
 far_pitch_deg = 78.0
 min_distance = 3.8
 max_distance = 27.0

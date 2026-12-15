@@ -52,7 +52,7 @@ drop_height = 4.0
 ground_below = ExtResource("grass")
 surface = ExtResource("stoep")
 wall_color = Color(0.86, 0.8, 0.7, 1)
-backdrop_color = Color(1, 1, 1, 1)
+backdrop_color = Color(0.115, 0.32, 0.315, 1)
 
 [node name="Tee" type="Node3D" parent="."]
 position = Vector3(-3.0, 0, 0.0)
@@ -168,22 +168,22 @@ config = SubResource("holecfg")
 position = Vector3(-2.5, 0, 0)
 
 [node name="Start1" type="Marker3D" parent="."]
-position = Vector3(-5.5, 0, -1.95)
+position = Vector3(-4.2, 0, -1.95)
 script = ExtResource("start")
 number = 1
 
 [node name="Start2" type="Marker3D" parent="."]
-position = Vector3(-5.5, 0, -0.65)
+position = Vector3(-4.2, 0, -0.65)
 script = ExtResource("start")
 number = 2
 
 [node name="Start3" type="Marker3D" parent="."]
-position = Vector3(-5.5, 0, 0.65)
+position = Vector3(-4.2, 0, 0.65)
 script = ExtResource("start")
 number = 3
 
 [node name="Start4" type="Marker3D" parent="."]
-position = Vector3(-5.5, 0, 1.95)
+position = Vector3(-4.2, 0, 1.95)
 script = ExtResource("start")
 number = 4
 
@@ -276,10 +276,10 @@ size = Vector3(1.2, 0.4, 0.9)
 seed_value = 8
 
 [node name="YardCracks" type="Area3D" parent="."]
-position = Vector3(-4.5, 0, 12.0)
+position = Vector3(-4.25, 0, 12.0)
 script = ExtResource("zone")
 surface = ExtResource("cracked")
-size = Vector2(4.0, 3.0)
+size = Vector2(3.5, 3.0)
 
 [node name="YardCracks2" type="Area3D" parent="."]
 position = Vector3(11.0, 0, 14.0)

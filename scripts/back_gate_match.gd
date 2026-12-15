@@ -35,11 +35,19 @@ var course: Course
 ## The Killer's clock hit zero during their shot; it's settled when the shot ends (a kill can still add time).
 var _killer_out_of_time := false
 var _opener := 0
+var feedback := preload("res://scripts/market_feedback.gd").new()
 var _waiting: Array[bool] = [false, false, false, false]
 
 
 func _ready() -> void:
 	course = yard as Course
+	add_child(feedback)
+	if course != null and course.shared_tee:
+		course.checkpoint_reached.connect(func(cap: CapPhysics) -> void:
+			if phase == Phase.MOVING and cap == caps[rules.active]:
+				feedback.play("flag")
+				hud.checkpoint_flash(cap.global_position)
+		)
 	for i in caps.size():
 		var cap := caps[i]
 		cap.contact_monitor = true
@@ -213,6 +221,7 @@ func _target(pos: Vector3) -> Vector3:
 
 func _shot_started() -> void:
 	phase = Phase.MOVING
+	feedback.play("flick", 0.84 + 0.04*caps[rules.active].last_impulse)
 	_contacts.clear()
 	_captured.clear()
 	_quiet_time = 0
@@ -225,6 +234,8 @@ func _shot_started() -> void:
 
 ## Any touch between the Killer and another cap, on any player's shot, kills the other cap.
 func _contact(body: Node, index: int) -> void:
+	if phase == Phase.MOVING and (body is Mover or body is Block or body is CapPhysics or body is Rock):
+		feedback.play("bump", 0.85 if body is Mover else 1.12)
 	if phase != Phase.MOVING or rules.killer < 0 or _killer_out_of_time or not body is CapPhysics:
 		return
 	var other := caps.find(body)
@@ -333,6 +344,12 @@ func _resolve() -> void:
 		events.append("Killer +%ds" % roundi(match_rules.kill_bonus_seconds * _eliminated.size()))
 	# Reserve the first clear launch position for the scoring player.
 	var titled := rules.bonus and rules.bonus_for_title
+	if titled or rules.knocked_in_killer >= 0:
+		feedback.play("title")
+	elif not _eliminated.is_empty():
+		feedback.play("tag")
+	elif penalty > 0:
+		feedback.play("fall")
 	if titled:
 		events.append("P%d becomes Killer" % (shooter + 1))
 		_exit_hole(shooter)
@@ -363,8 +380,7 @@ func _resolve() -> void:
 		elif i == shooter and penalty > 0 and yard.is_out(cap) and course.checkpoints.size() > 0:
 			# Fell off on your own shot: back to the last checkpoint you reached (the tee if none), plus the penalty.
 			if not course.return_to_checkpoint(cap):
-				cap.reset_to(yard.starts[i].global_position)
-				course.set_checkpoint(cap, cap.global_position)
+				_send_to_tee(i)
 			events.append("P%d fell off: back to the checkpoint  +%d shot" % [i + 1, penalty])
 		elif yard.place_back_if_out(cap):
 			if i == shooter and penalty > 0:
@@ -391,6 +407,13 @@ func _send_to_tee(index: int) -> void:
 	var cap := caps[index]
 	cap.linear_velocity = Vector3.ZERO
 	cap.angular_velocity = Vector3.ZERO
+	if course != null and course.shared_tee:
+		var mark: Vector3 = course.get_node("Launch").global_position
+		var launch := course.nearest_legal_edge_point(mark, cap.radius, cap.height, [cap.get_rid()])
+		course.forget(cap)
+		cap.reset_to(launch)
+		course.set_checkpoint(cap, launch)
+		return
 	var order: Array[int] = [index]
 	for i in yard.starts.size():
 		if i != index:

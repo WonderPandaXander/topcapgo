@@ -92,11 +92,11 @@ func _ready() -> void:
 	# Falling off before reaching any checkpoint: back to the tee.
 	rules.active = 0
 	course.forget(caps[0])
-	course.set_checkpoint(caps[0], course.starts[0].global_position)
+	course.set_checkpoint(caps[0], course.get_node("Launch").global_position)
 	_place(caps[0], Vector3(6.95, 0, 0))
 	game._focus_player()
 	await _shoot(Vector3(0, 0, -1) * 3.0)
-	_check(course.place_at(caps[0].global_position) == "The back step" and rules.penalties[0] == 1, "no checkpoint yet: back on the tee, +1 (%s)" % caps[0].global_position)
+	_check(caps[0].global_position.distance_to(launch) < 0.08 and rules.penalties[0] == 1, "no checkpoint yet: back on the tee, +1 (%s)" % caps[0].global_position)
 	await _snapshot("off-wall")
 
 	# A cap knocked off by someone else's shot goes back without a penalty.
@@ -162,6 +162,38 @@ func _ready() -> void:
 	print("BOT: hole in %d shots (par %d)" % [shots, course.par])
 	_check(shots > 0 and shots >= course.par - 3, "the bot gets round, and not well under par (%d)" % shots)
 	await _snapshot("hole")
+	game.new_round()
+	await _ticks(5)
+	game.rules.active = 1
+	game._launch_next()
+	await _ticks(3)
+	_check(caps[0].global_position.distance_to(launch) < 0.04 and caps[1].global_position.distance_to(launch) > 0.5 and caps[1].global_position.distance_to(launch) < 1.0,"occupied mark keeps P1 in place and starts P2 clear nearby")
+	for next in [1,2,3,0]:
+		game.rules.alive.assign([true,false,false,false])
+		game.new_round()
+		_check(game.rules.active == next and not game._waiting[next] and game._waiting.count(true) == 3,"rematch rotates first player to P%d" % (next+1))
+	# A live chase in the actual match. A crate should protect a runner, a clear line should allow a tag.
+	for covered in [true,false]:
+		game.new_round()
+		for i in 4:
+			game.rules.active = i
+			game._launch_next()
+			_place(caps[i],[Vector3(26.5,0,5.65 if covered else 4.65),
+					Vector3(29.1,0,5.65 if covered else 4.65),Vector3(9,0,8),Vector3(15,0,0)][i])
+		game.rules.killer = 0
+		game.rules.active = 0
+		game._focus_player()
+		await _shoot(Vector3.RIGHT * 4.6)
+		if covered:
+			_check(game.rules.alive[1] and game.rules.active == 1,"P2 behind the stall survives the shot and takes the next turn")
+			var clock := game.rules.killer_time
+			await _ticks(120)
+			_check(is_equal_approx(game.rules.killer_time,clock),"hunter clock pauses during the runner's turn")
+		else:
+			_check(not game.rules.alive[1] and game.rules.active == 0 and game.rules.bonus and game.rules.killer_time > 40,"open line tags P2 and awards extra time and a shot")
+			game.rules.killer_time = 0.05
+			await _ticks(300)
+			_check(game.rules.killer == -1 and caps[0].global_position.distance_to(launch)<0.08,"expired hunter returns to the common launch mark")
 	print("COURSE MATCH ", "PASS" if failures == 0 else "FAIL")
 	get_tree().quit(0 if failures == 0 else 1)
 

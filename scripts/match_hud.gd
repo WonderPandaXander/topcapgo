@@ -5,7 +5,10 @@ signal map_pressed
 signal swap_pressed
 signal rematch_pressed
 
-const INK := Color("10282f")
+const INK := Color("122735")
+const FRUITS := ["Lemon","Kiwi","Melon","Orange"]
+var _flash := 0.0
+var _flash_spot := Vector3.ZERO
 const PAPER := Color("fff6df")
 const GOLD := Color("ffcd58")
 const RED := Color("ff5446")
@@ -27,6 +30,7 @@ var _course: Course
 var _area: Rect2
 var _overview := false
 var _tip := ""
+var _charging := false
 var _confirm_time := 0.0
 var _fade := ColorRect.new()
 var _clock := 0.0
@@ -66,6 +70,13 @@ func _ready() -> void:
 		var label := Label.new()
 		_label(label, 19, _roster_box)
 		label.custom_minimum_size = Vector2(94, 54)
+		var icon := TextureRect.new()
+		icon.texture = FruitTextures.texture([FruitTextures.Fruit.LEMON, FruitTextures.Fruit.KIWI, FruitTextures.Fruit.WATERMELON, FruitTextures.Fruit.ORANGE][i])
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.size = Vector2(30,30)
+		icon.position = Vector2(7,12)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.add_child(icon)
 		_roster.append(label)
 	add_child(meter)
 	meter.add_to_group(&"hud_blocks_camera")
@@ -92,7 +103,7 @@ func _layout() -> void:
 		_area = Rect2(Vector2(safe.position) * scale_factor, Vector2(safe.size) * scale_factor).grow(-16)
 	var centre := _area.get_center()
 	_status.position = _area.position
-	_status.size = Vector2(258, 64) if _course == null else Vector2(400, 72)
+	_status.size = Vector2(258, 64) if _course == null else Vector2(minf(350,centre.x-_area.position.x-211), 72)
 	_roster_box.position = Vector2(centre.x - 197, _area.position.y + 5)
 	_map.position = Vector2(_area.end.x - 245, _area.position.y)
 	_reset.position = Vector2(_area.end.x - 132, _area.position.y)
@@ -117,7 +128,10 @@ func _layout() -> void:
 func _panel(color: Color) -> StyleBoxFlat:
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = color
-	panel.set_corner_radius_all(16)
+	panel.set_corner_radius_all(19)
+	panel.shadow_color = Color("0d1a2385")
+	panel.shadow_size = 2
+	panel.shadow_offset = Vector2(0,3)
 	return panel
 
 
@@ -160,6 +174,9 @@ func bind(rules: RoundRules, caps: Array[CapPhysics], hole: Hole, course: Course
 		_status.add_theme_font_size_override("font_size", 20)
 	_layout()
 	_confirm_time = 0
+	_last_killer = -1
+	_banner_time = 0
+	_flash = 0
 	_reset.text = "Restart"
 	announce("")
 	update_turn()
@@ -181,29 +198,44 @@ func update_turn() -> void:
 	if _course != null:
 		var cap := _caps[active]
 		var place := _course.place_at(cap.global_position)
-		_status.text = "P%d   /   %s\n%s%d to go  ·  par %d" % [active + 1, role,
-				(place + "  ·  ") if not place.is_empty() else "", roundi(_course.distance_to_hole(cap.global_position)), _course.par]
+		if active == _rules.killer and not _rules.bonus: role = "Hunt"
+		if _rules.winner() >= 0: role = "Winner"
+		var sub := "%s   ·   Par %d" % [place, _course.par]
+		if _rules.killer >= 0:
+			sub = "%d left   ·   %s" % [_rules.alive.count(true),place]
+		_status.text = "P%d  %s   /   %s\n%s" % [active+1,FRUITS[active],role,sub]
 	_status.add_theme_color_override("font_color", PLAYER_COLORS[active])
 	for i in _roster.size():
 		var label := _roster[i]
 		var count := str(_rules.shots[i]) if _rules.alive[i] else "Out"
 		var prefix := "K" if i == _rules.killer else "P"
-		label.text = "%s%d · %s" % [prefix, i + 1, count]
-		if i == _rules.killer:
-			label.text += " · %ds" % ceili(_rules.killer_time)
+		label.text = "      %s%d  %s" % [prefix, i+1, count]
+		label.add_theme_font_size_override("font_size", 16 if count.length() > 1 else 18)
+		label.get_child(0).modulate.a = 1.0 if _rules.alive[i] else 0.28
 		var color: Color = PLAYER_COLORS[i] if _rules.alive[i] else Color("a1aaab")
 		label.add_theme_stylebox_override("normal", _panel(color if active == i else INK))
 		label.add_theme_color_override("font_color", INK if active == i else color)
 	_swap.text = "Cap · " + _caps[active].cap_type.display_name
-	_tip = "Drag to aim   /   Pull down on the left bar to shoot"
+	_tip = "Drag to aim   •   Pull down on the left to shoot"
+	if _course != null and _rules.shots[active] > 0:
+		var spot := _course.place_at(_caps[active].global_position)
+		match spot:
+			"The back step": _tip = "Straight for the wall   •   Turn right for the market"
+			"The wall (short way)", "Halfway": _tip = "Red stripes mark a swing. Stop between hammers."
+			"Lime crossing": _tip = "Two caps wide. Line up before you cross."
+			"The market": _tip = "Hit a rock fast to hop it. Stop behind it for cover."
+			"Mango shade": _tip = "Ease into the hole. Water costs a shot."
+			_: _tip = "Yellow flags save your spot. A fall costs a shot."
 	if _rules.killer == active:
-		_tip = "Touch a rival before your time runs out (+%ds a kill)" % roundi(_rules.settings.kill_bonus_seconds)
+		_tip = "Tag a rival for +%ds and another shot" % roundi(_rules.settings.kill_bonus_seconds)
 	elif _rules.killer >= 0:
-		_tip = "Reach the hole to take the title from P%d" % (_rules.killer + 1)
-	show_charge(false, 0, false)
+		_tip = "Avoid P%d. Take cover or steal the title at the hole." % (_rules.killer + 1)
+	if not _charging:
+		show_charge(false, 0, false)
 
 
 func show_charge(charging: bool, power: float, valid: bool) -> void:
+	_charging = charging
 	_swap.disabled = charging
 	_map.disabled = charging
 	_reset.disabled = charging
@@ -212,6 +244,9 @@ func show_charge(charging: bool, power: float, valid: bool) -> void:
 	elif _overview:
 		var title := _course.course_name if _course != null else "Back Gate Bend"
 		_hint.text = "%s   /   Reach the hole, then tag your rivals" % title
+		if _course != null and _course.shared_tee:
+			_hint.text = "MARKET DAY    •    Take the wall or slip through the gate"
+			if _rules.killer >= 0: _hint.text = "P%d hunts    •    Cross at Lime or Mango to change sides" % (_rules.killer+1)
 	else:
 		_hint.text = _tip
 
@@ -239,7 +274,12 @@ func fade(alpha: float) -> void:
 	_fade.color = Color(INK, alpha)
 
 
+func checkpoint_flash(spot: Vector3) -> void:
+	_flash = 0.55
+	_flash_spot = spot
+
 func _process(delta: float) -> void:
+	_flash = maxf(0,_flash-delta)
 	_clock += delta
 	_update_killer_mode(delta)
 	if _rules != null and _rules.killer >= 0 and ceili(_rules.killer_time) != _shown_seconds:
@@ -258,6 +298,7 @@ func _update_killer_mode(delta: float) -> void:
 	if killer != _last_killer:
 		_last_killer = killer
 		_killer_full = _rules.settings.killer_seconds
+		if killer < 0: _banner_time = 0
 		if killer >= 0:
 			_banner_time = killer_banner_seconds
 			_banner.text = "KILLER MODE\nP%d is hunting!" % (killer + 1)
@@ -301,9 +342,18 @@ func _draw() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	if _flash > 0 and not camera.is_position_behind(_flash_spot):
+		var t := _flash / 0.55
+		draw_arc(camera.unproject_position(_flash_spot), 24+56*(1-t), 0, TAU, 44, Color(GOLD,t), 5, true)
+	if _overview and _course != null and _course.shared_tee:
+		for item in [["WALL",15.0,-3.3,GOLD], ["LIME",6.45,4.25,Color("78ecc6")], ["MANGO",23.1,3.65,GOLD], ["MARKET",6.0,16.3,PAPER]]:
+			var at := camera.unproject_position(Vector3(item[1],0,item[2]))
+			var width := 90 if item[0] == "MARKET" else 72
+			draw_style_box(_panel(INK),Rect2(at-Vector2(width/2.0,14),Vector2(width,28)))
+			draw_string(ThemeDB.fallback_font,at+Vector2(-width/2.0,6),item[0],HORIZONTAL_ALIGNMENT_CENTER,width,16,item[3])
 	for i in _caps.size():
 		var cap := _caps[i]
-		if not cap.visible or camera.is_position_behind(cap.global_position):
+		if not cap.visible or cap.freeze or camera.is_position_behind(cap.global_position):
 			continue
 		var p := camera.unproject_position(cap.global_position)
 		var radius := p.distance_to(camera.unproject_position(cap.global_position + camera.global_basis.x * cap.radius))
@@ -326,6 +376,7 @@ func _draw() -> void:
 		draw_circle(badge, 17, INK, true, -1, true)
 		draw_circle(badge, 14, color, true, -1, true)
 		draw_string(ThemeDB.fallback_font, badge + Vector2(-14, 7), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 28, 19, INK)
+	if _rules.killer == _rules.active and not _overview: return
 	var target := _hole.global_position
 	var point := camera.unproject_position(target)
 	var bounds := _area.grow_individual(-106, -100, -106, -96)

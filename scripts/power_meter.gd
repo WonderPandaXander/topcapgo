@@ -94,14 +94,22 @@ func _cancel() -> void:
 
 
 func _draw() -> void:
-	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r, track_color if enabled else track_color.darkened(0.5))
-	var inset := 8.0
-	var bar := Rect2(Vector2(inset, inset), size - Vector2(inset, inset) * 2.0)
-	draw_rect(bar, Color(1, 1, 1, 0.15), false, 2.0)
-	if power > 0.0:
-		var h := bar.size.y * power
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x, h)), low_color.lerp(high_color, power))
-	# Handle: sits at the current pull.
-	var hy := bar.position.y + bar.size.y * power
-	draw_rect(Rect2(Vector2(0.0, hy - 5.0), Vector2(size.x, 10.0)), handle_color if enabled else handle_color.darkened(0.5))
+	var width := size.x
+	var r := width*0.40
+	var top := Vector2(width/2,r+4)
+	var bottom := Vector2(width/2,size.y-r-4)
+	var at := top.lerp(bottom,power)
+	draw_line(top,bottom,track_color,2*r,true)
+	for point in [top,bottom]:
+		draw_circle(point,r,track_color,true,-1,true)
+	for i in 13:
+		var v := top.lerp(bottom,i/12.0)
+		var tick := 17.0 if i%3 == 0 else 9.0
+		draw_line(v-Vector2(tick,0),v+Vector2(tick,0),Color(1,1,1,0.42),3,true)
+	if power > 0:
+		draw_line(top,at,low_color.lerp(high_color,power),2*r-12,true)
+		draw_circle(top,r-6,low_color,true,-1,true)
+	draw_circle(at+Vector2(0,4),r-3,Color("09212b"),true,-1,true)
+	draw_circle(at,r-4,handle_color,true,-1,true)
+	for side in [-1,1]:
+		draw_line(at+Vector2(12*side,-4),at+Vector2(0,6),track_color,5,true)

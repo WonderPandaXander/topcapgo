@@ -59,7 +59,7 @@ drop_height = 4.0
 ground_below = ExtResource("grass")
 surface = ExtResource("stoep")
 wall_color = Color(0.86, 0.8, 0.7, 1)
-backdrop_color = Color(1, 1, 1, 1)
+backdrop_color = Color(0.115, 0.32, 0.315, 1)
 ''')
 def node(name, script, pos, props, rot_y=None, parent='.', ntype='Node3D'):
     s = f'[node name="{name}" type="{ntype}" parent="{parent}"]\n'
@@ -100,7 +100,7 @@ piece('Courtyard', 30, 33, 6, 7.5, 'stoep', 'Mango shade')
 node('Hole', 'hole', (37.5, 0, -1.5), {'config': 'SubResource("holecfg")'})
 node('Launch', None, (-2.5,0,0), {}, ntype='Marker3D')
 for i,z in enumerate([-1.95, -0.65, 0.65, 1.95]):
-    node(f'Start{i+1}', 'start', (-5.5, 0, z), {'number': i+1}, ntype='Marker3D')
+    node(f'Start{i+1}', 'start', (-4.2, 0, z), {'number': i+1}, ntype='Marker3D')
 def block(name, pos, size, rot=None, color='Color(0.86, 0.8, 0.7, 1)', branch=False):
     p = {'size': f'Vector3({size[0]}, {size[1]}, {size[2]})', 'color': color}
     if branch:
@@ -122,7 +122,7 @@ node('YardRock', 'rock', (10.5, 0, 10.0), {'size': 'Vector3(1.4, 0.45, 1.05)', '
 node('YardRock2', 'rock', (-0.5, 0, 13.5), {'size': 'Vector3(1.2, 0.4, 0.9)', 'seed_value': 8}, ntype='StaticBody3D')
 def zone(name, pos, size, surf):
     node(name, 'zone', pos, {'surface': f'ExtResource("{surf}")', 'size': f'Vector2({size[0]}, {size[1]})'}, ntype='Area3D')
-zone('YardCracks', (-4.5, 0, 12.0), (4.0, 3.0), 'cracked')
+zone('YardCracks', (-4.25, 0, 12.0), (3.5, 3.0), 'cracked')
 zone('YardCracks2', (11.0, 0, 14.0), (5.0, 2.0), 'cracked')
 # 3. The side path: a second sliding door, open-sided fruit crates.
 block('PathGateNorth', (19.0, 0, 10.6), (0.25, 0.45, 1.2))
@@ -153,7 +153,7 @@ for i,(x,z,w,d) in enumerate([(27.75,5.65,1.25,1.15),(7.5,8.35,1.3,0.9),
 for name,x,z,w,d in [('Lime',9,0,1.7,2.5),('Market',9,8,1.6,2),('Mango',26.5,0,2.5,2.5),
                       ('Stall',26,5.5,2,3),('Arcade',29,11.5,2,3)]:
     node('Check'+name,'checkpoint',(x,0,z),{'size':f'Vector2({w}, {d})'}, ntype='Marker3D')
-# Scenery (no collision): the tree on the ground below, the house behind the tee.
+# The market garden and awnings are drawn by market_art.gd.
 # Routes: the long way round (main) and the short way along the wall. Each ends at the hole.
 out.append('[node name="Route" type="Node3D" parent="."]\n')
 for i,(x,z) in enumerate([(-2.5,0),(-2.5,5.5),(-2.5,9.5),(8,12),(16,12),(39,12),(39,6)]):
